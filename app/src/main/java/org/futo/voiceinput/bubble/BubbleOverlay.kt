@@ -2,6 +2,8 @@ package org.futo.voiceinput.bubble
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Point
+import android.graphics.Rect
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
@@ -9,7 +11,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
-import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -28,13 +29,20 @@ internal class BubbleOverlay(
     private val context: Context,
     private val onMic: () -> Unit,
     private val onCopy: () -> Unit,
-    private val onLanguage: (Language?) -> Unit
+    private val onLanguage: (Language?) -> Unit,
+    initialPosition: BubblePosition? = null,
+    private val savePosition: (BubblePosition) -> Unit = {}
 ) {
     private val wm = context.getSystemService(WindowManager::class.java)!!
     private val content = ScrollView(context)
     private val buttons = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private var shown = false
     private var lastLayout: WindowManager.LayoutParams? = null
+    private var position = initialPosition
+    private var dragOrigin: Point? = null
+    private var pendingPosition: BubblePosition? = null
+    private val limits = Rect()
+    private val defaultLocation = Point()
     private data class Controls(
         val phase: BubblePhase, val copy: Boolean, val languages: Set<Language>?,
         val diameterPx: Int, val transparency: Int
@@ -57,6 +65,8 @@ internal class BubbleOverlay(
 
     private fun updateControls(next: Controls) {
         if (next == controls) return
+        dragOrigin = null
+        pendingPosition = null
         controls = next
         buttons.removeAllViews()
         if (next.languages != null) {
@@ -78,7 +88,7 @@ internal class BubbleOverlay(
                 val touchSize = maxOf(dp(48), next.diameterPx)
                 val inset = (touchSize - next.diameterPx) / 2
                 val glyphPadding = inset + next.diameterPx / 4
-                buttons.addView(ImageButton(context).apply {
+                buttons.addView(MovableMicButton(context, ::beginMove, ::moveBy, ::finishMove).apply {
                     setImageResource(org.futo.voiceinput.shared.R.drawable.mic_2_)
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     setColorFilter(Color.WHITE)
@@ -89,7 +99,6 @@ internal class BubbleOverlay(
                     alpha = BubbleAppearance.opacity(next.transparency)
                     setPadding(glyphPadding, glyphPadding, glyphPadding, glyphPadding)
                     contentDescription = context.getString(R.string.bubble_start)
-                    tooltipText = contentDescription
                     setOnClickListener { onMic() }
                 }, LinearLayout.LayoutParams(touchSize, touchSize).apply { gravity = Gravity.END })
             }
@@ -97,6 +106,47 @@ internal class BubbleOverlay(
             BubblePhase.PROCESSING -> button(context.getString(R.string.bubble_processing), null)
         }
         if (next.copy) button(context.getString(R.string.bubble_copy), onCopy)
+    }
+
+    private fun beginMove() {
+        dragOrigin = lastLayout?.let { Point(it.x, it.y) }
+    }
+
+    private fun moveBy(dx: Float, dy: Float) {
+        val origin = dragOrigin ?: return
+        if (dx == 0f && dy == 0f && pendingPosition == null) return
+        pendingPosition = BubblePosition(
+            BubblePosition.fraction(origin.x + dx.roundToInt(), limits.left, limits.right),
+            BubblePosition.fraction(origin.y + dy.roundToInt(), limits.top, limits.bottom)
+        )
+        reposition()
+    }
+
+    private fun finishMove(dropped: Boolean) {
+        if (dragOrigin == null) return
+        if (dropped) pendingPosition?.let {
+            position = it
+            savePosition(it)
+        }
+        dragOrigin = null
+        pendingPosition = null
+        reposition()
+    }
+
+    private fun place(layout: WindowManager.LayoutParams) {
+        val chosen = pendingPosition ?: position
+        layout.x = chosen?.let { BubblePosition.pixel(it.x, limits.left, limits.right) }
+            ?: defaultLocation.x.coerceIn(limits.left, limits.right)
+        layout.y = chosen?.let { BubblePosition.pixel(it.y, limits.top, limits.bottom) }
+            ?: defaultLocation.y.coerceIn(limits.top, limits.bottom)
+    }
+
+    private fun reposition() {
+        val layout = lastLayout ?: return
+        val x = layout.x
+        val y = layout.y
+        place(layout)
+        if (shown && (x != layout.x || y != layout.y)) wm.updateViewLayout(content, layout)
     }
 
     fun show(
@@ -107,7 +157,7 @@ internal class BubbleOverlay(
         updateControls(Controls(phase, copy, languages, diameter, appearance.transparency))
         val keyboard = target.bounds
         content.measure(
-            View.MeasureSpec.makeMeasureSpec(keyboard.width() - dp(8), View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(minOf(keyboard.width(), target.usableScreen.width()) - dp(8), View.MeasureSpec.AT_MOST),
             View.MeasureSpec.makeMeasureSpec(target.availableHeight, View.MeasureSpec.AT_MOST)
         )
         val layout = WindowManager.LayoutParams(
@@ -117,9 +167,16 @@ internal class BubbleOverlay(
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.LEFT
-            x = if (context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL)
-                keyboard.left + dp(4) else keyboard.right - width - dp(4)
-            y = keyboard.top - height - dp(4)
+            val margin = dp(4)
+            val safe = target.usableScreen
+            limits.left = safe.left + margin
+            limits.top = safe.top + margin
+            limits.right = maxOf(limits.left, safe.right - width - margin)
+            limits.bottom = maxOf(limits.top, safe.bottom - height - margin)
+            defaultLocation.x = if (context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL)
+                keyboard.left + margin else keyboard.right - width - margin
+            defaultLocation.y = keyboard.top - height - margin
+            place(this)
             fitInsetsTypes = 0
             title = context.getString(R.string.bubble_service_name)
         }
@@ -135,6 +192,8 @@ internal class BubbleOverlay(
     }
 
     fun hide() {
+        dragOrigin = null
+        pendingPosition = null
         if (shown) {
             // addView registers the window before the first traversal attaches the view.
             try {

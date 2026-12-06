@@ -36,7 +36,7 @@ class BubbleOverlayTest {
                 }
                 val overlay = BubbleOverlay(context, {}, {}, {})
                 val target = KeyboardTarget(
-                    EditorTarget(1, AccessibilityNodeInfo()), Rect(0, 400, 400, 800), 200
+                    EditorTarget(1, AccessibilityNodeInfo()), Rect(0, 400, 400, 800), 200, Rect(0, 0, 400, 800)
                 )
                 try {
                     overlay.show(target, BubblePhase.IDLE, false, null)

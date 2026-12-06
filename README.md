@@ -16,6 +16,10 @@ On Android 13 and later, open **FUTO Voice Input → Floating microphone**. The 
 
 Under **Appearance**, choose a small (40 dp), standard (48 dp), or large (56 dp) microphone and adjust transparency from 0% to 70%. The preview updates as you adjust it. Changes are saved on this device and apply to the idle microphone above the keyboard. Recording and recovery controls stay fully visible.
 
+To move the microphone, press and hold the idle bubble, drag it to a spot on the screen, and release. FUTO remembers where you dropped it. A quick tap still starts dictation.
+
+After a restart, unlock the phone and open a text field. Android reconnects the enabled accessibility service, so you can use the bubble without opening FUTO first. If your phone restricts background apps and the bubble is missing, check that its accessibility service is still enabled and review the app’s battery or auto-launch settings. Recording always requires a tap.
+
 If Android blocks accessibility access for an APK you installed directly from a source you trust, you may need **App info → More → Allow restricted settings** before enabling the service. Menu labels may vary by device. See [Android's restricted settings guide](https://support.google.com/android/answer/12623953).
 
 Open a text field with your keyboard docked, tap the microphone above the keyboard to record, then tap it again to finish. Transcription runs on your device. Add a space before dictating after an unfinished word if you want to separate it from the transcript.
@@ -98,6 +102,8 @@ There are four build flavors:
 Some prebuilt binaries are included in the `libs` directory to make the build faster, there are also instructions to build them yourself.
 
 To build the side-by-side **FUTO Voice Preview** for an ARM64 phone, run `./gradlew :app:assembleDevDebug -PfloatingMicPreview=true -Pandroid.injected.build.abi=arm64-v8a`. Keep your Android debug keystore so subsequent builds can update the preview in place.
+
+Install the resulting APK with `adb install -r -t path/to/preview.apk`. The `-t` flag allows Android to install a build marked `testOnly`, and `-r` keeps the preview’s data when updating.
 
 ### Floating microphone manual checks
 

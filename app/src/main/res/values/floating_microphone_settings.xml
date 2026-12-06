@@ -11,7 +11,7 @@
     <string name="floating_microphone_accessibility_settings">Open accessibility settings</string>
     <string name="floating_microphone_manage_accessibility">Manage accessibility access</string>
     <string name="floating_microphone_practice_title">Try dictation</string>
-    <string name="floating_microphone_practice_body">Tap the field to open your keyboard, then tap the floating microphone and speak.</string>
+    <string name="floating_microphone_practice_body">Tap the field to open your keyboard. Tap the microphone to dictate, or hold and drag it to move.</string>
     <string name="floating_microphone_practice_field">Practice text</string>
     <string name="floating_microphone_appearance">Appearance</string>
     <string name="floating_microphone_size">Bubble size</string>

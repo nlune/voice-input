@@ -18,6 +18,8 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.EditorInfo
 import android.widget.Toast
 import androidx.annotation.RequiresApi
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -29,11 +31,14 @@ import org.futo.voiceinput.CrashLoggingApplication
 import org.futo.voiceinput.R
 import org.futo.voiceinput.loadRecognizerSettings
 import org.futo.voiceinput.settings.dataStore
+import org.futo.voiceinput.settings.DataStoreHelper
 import org.futo.voiceinput.shared.RecognizerViewSettings
 import org.futo.voiceinput.shared.types.Language
 
 @RequiresApi(33)
 class DictationBubbleService : AccessibilityService(), LifecycleOwner {
+    private val positionX = floatPreferencesKey("bubble_position_x")
+    private val positionY = floatPreferencesKey("bubble_position_y")
     override val lifecycle = LifecycleRegistry(this)
     private val session = DictationSession<EditorTarget>()
     private var generation = 0L
@@ -72,7 +77,17 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
 
     override fun onServiceConnected() {
         connected = true
-        overlay = BubbleOverlay(this, ::tapMic, ::copyTranscript, ::chooseLanguage)
+        val x = DataStoreHelper.getSettingOrNull(positionX)
+        val y = DataStoreHelper.getSettingOrNull(positionY)
+        val position = if (x != null && x in 0f..1f && y != null && y in 0f..1f) BubblePosition(x, y) else null
+        overlay = BubbleOverlay(this, ::tapMic, ::copyTranscript, ::chooseLanguage, position) { dropped ->
+            lifecycleScope.launch {
+                dataStore.edit {
+                    it[positionX] = dropped.x
+                    it[positionY] = dropped.y
+                }
+            }
+        }
         refresh()
     }
 

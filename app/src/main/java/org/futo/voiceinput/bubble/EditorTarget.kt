@@ -20,7 +20,9 @@ import androidx.annotation.RequiresApi
 import kotlin.math.roundToInt
 
 internal data class EditorTarget(val generation: Long, val node: AccessibilityNodeInfo)
-internal data class KeyboardTarget(val editor: EditorTarget, val bounds: Rect, val availableHeight: Int)
+internal data class KeyboardTarget(
+    val editor: EditorTarget, val bounds: Rect, val availableHeight: Int, val usableScreen: Rect
+)
 
 internal fun availableBubbleHeight(keyboardTop: Int, topInset: Int, density: Float): Int? {
     val height = keyboardTop - topInset - (8 * density).roundToInt()
@@ -141,8 +143,10 @@ internal fun AccessibilityService.keyboardTarget(
         val x = bounds.left + quarter * bounds.width() / 4
         if (!region.contains(x, bottomRow) || !region.contains(x, bounds.centerY())) return null
     }
-    val topInset = metrics.windowInsets
-        .getInsetsIgnoringVisibility(WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout()).top
-    val height = availableBubbleHeight(bounds.top, topInset, resources.displayMetrics.density) ?: return null
-    return KeyboardTarget(EditorTarget(generation, node), bounds, height)
+    val insets = metrics.windowInsets.getInsetsIgnoringVisibility(
+        WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+    )
+    val usableScreen = Rect(screen).apply { inset(insets) }
+    val height = availableBubbleHeight(bounds.top, usableScreen.top, resources.displayMetrics.density) ?: return null
+    return KeyboardTarget(EditorTarget(generation, node), bounds, height, usableScreen)
 }

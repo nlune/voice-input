@@ -1,14 +1,12 @@
-# FUTO Voice Input
+# FUTO Voice Input with a floating microphone
 
-FUTO Voice Input is an application that lets you do speech-to-text on Android, integrating with third party keyboards or apps that use the generic speech-to-text APIs.
+This fork adds an on-device dictation button for Android 13 and later. Open a text field with your usual keyboard, tap the microphone, and dictate. The floating controls let you finish or discard a recording without switching keyboards.
 
-To download the application, visit the [FUTO Voice Input page](https://voiceinput.futo.org/). You can also find the contact there to report issues or suggestions.
+The fork is maintained on `nlune/voice-input`’s `main` branch. FUTO maintains the original application on [`futo-org/voice-input`’s `master` branch](https://github.com/futo-org/voice-input/tree/master). Official FUTO downloads and support are available on the [upstream project website](https://voiceinput.futo.org/).
 
-If you have any feedback, issues are welcomed on the [public issue tracker](https://github.com/futo-org/voice-input/issues). Private inquiries are welcomed at the support email listed on the [website](https://voiceinput.futo.org/), or via the Send Feedback button in-app.
+## Upstream status
 
-## Status
-
-Development has largely shifted focus to the [FUTO Keyboard app](https://keyboard.futo.org/), which has voice input built-in. However, FUTO Voice Input will remain available if you prefer to use it with another keyboard.
+FUTO’s development has largely shifted focus to the [FUTO Keyboard app](https://keyboard.futo.org/), which has voice input built-in. However, FUTO Voice Input will remain available if you prefer to use it with another keyboard.
 
 ## Floating microphone
 
@@ -87,6 +85,13 @@ For multilingual input we use OpenAI Whisper model, and could theoretically supp
 Language support and accuracy may expand in the future with better optimization and fine-tuned models. Feedback is welcomed about language-related issues or general language accuracy.
 
 ## Development
+
+Clone the fork with its native dependencies:
+
+```bash
+git clone --recurse-submodules https://github.com/nlune/voice-input.git
+cd voice-input
+```
 
 You can develop this app by opening it in Android Studio. Otherwise, you can use Gradle to build the app like so:
 ```bash

@@ -1,3 +1,9 @@
+# Unreleased — floating microphone fork
+
+* Add a floating microphone for docked keyboards on Android 13 and later, with guided setup and a practice field.
+* Start dictation silently, see the live input level, and use ✓ to insert the transcript or × to discard the recording.
+* Hold and drag to reposition the microphone. Choose Baby blue or Dusty pink, adjust size and transparency, and toggle drag feedback. The icon shrinks after five idle seconds and remembers its position across restarts.
+
 # v1.3.7
 * Support for devices with 16kb page size
 

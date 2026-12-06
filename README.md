@@ -16,7 +16,9 @@ FUTO’s development has largely shifted focus to the [FUTO Keyboard app](https:
 
 ## Floating microphone
 
-<img src="docs/images/floating-microphone-recording.png" width="360" alt="Baby-blue floating microphone above an Android keyboard during recording, with cancel on the left, the audio meter in the center, and finish on the right.">
+| Ready to dictate | Recording |
+| --- | --- |
+| <img src="docs/images/floating-microphone-keyboard.png" width="320" alt="Closed dusty-pink microphone above the keyboard."> | <img src="docs/images/floating-microphone-recording.png" width="320" alt="Blue recording controls above the keyboard, with cancel, audio level, and finish."> |
 
 Tap × to discard the recording or ✓ to insert the transcript into the focused field.
 

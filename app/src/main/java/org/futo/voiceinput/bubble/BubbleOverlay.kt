@@ -121,7 +121,15 @@ internal class BubbleOverlay(
     }
 
     fun hide() {
-        if (shown && content.isAttachedToWindow) wm.removeViewImmediate(content)
+        if (shown) {
+            // addView registers the window before the first traversal attaches the view.
+            try {
+                wm.removeViewImmediate(content)
+            } catch (e: IllegalArgumentException) {
+                // WindowManager may have already removed the view during a transition.
+                if (content.parent != null) throw e
+            }
+        }
         shown = false
         lastLayout = null
     }

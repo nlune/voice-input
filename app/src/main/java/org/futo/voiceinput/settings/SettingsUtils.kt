@@ -11,10 +11,15 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -25,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -42,6 +48,7 @@ import org.futo.voiceinput.payments.BillingManager
 import org.futo.voiceinput.settings.pages.AdvancedScreen
 import org.futo.voiceinput.settings.pages.CreditsScreen
 import org.futo.voiceinput.settings.pages.DependenciesScreen
+import org.futo.voiceinput.settings.pages.FloatingMicrophoneScreen
 import org.futo.voiceinput.settings.pages.HelpScreen
 import org.futo.voiceinput.settings.pages.HomeScreen
 import org.futo.voiceinput.settings.pages.InputScreen
@@ -117,6 +124,7 @@ fun SettingsMain(
     billing: BillingManager? = null
 ) {
     val settingsUiState by settingsViewModel.uiState.collectAsState()
+    val supportsFloatingMicrophone = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
     val isAlreadyPaid = useDataStore(IS_ALREADY_PAID.key, default = IS_ALREADY_PAID.default)
     val hasSeenNotice = useDataStore(HAS_SEEN_PAID_NOTICE.key, default = HAS_SEEN_PAID_NOTICE.default)
@@ -154,6 +162,24 @@ fun SettingsMain(
         composable("models") { ModelsScreen(settingsViewModel, navController) }
         composable("input") { InputScreen(settingsViewModel, navController) }
         composable("themes") { ThemeScreen(navController) }
+        if (supportsFloatingMicrophone) {
+            composable("floatingMicrophone") {
+                FloatingMicrophoneScreen(settingsUiState.numberOfResumes, navController)
+            }
+            composable("keyboardIntegration") {
+                Column(Modifier.windowInsetsPadding(WindowInsets.systemBars)) {
+                    ScreenTitle(stringResource(R.string.keyboard_integration), showBack = true, navController)
+                    KeyboardIntegrationSetup(settingsViewModel) {
+                        SettingsRootList {
+                            Text(
+                                stringResource(R.string.keyboard_integration_ready),
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
 
         composable("credits") {
             CreditsScreen(openDependencies = {
@@ -186,6 +212,20 @@ data class BlacklistedInputMethod(val packageName: String, val details: String, 
 
 @Composable
 fun SetupOrMain(settingsViewModel: SettingsViewModel = viewModel(), billing: BillingManager) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        SettingsMain(settingsViewModel, billing = billing)
+    } else {
+        KeyboardIntegrationSetup(settingsViewModel) {
+            SettingsMain(settingsViewModel, billing = billing)
+        }
+    }
+}
+
+@Composable
+private fun KeyboardIntegrationSetup(
+    settingsViewModel: SettingsViewModel,
+    onReady: @Composable () -> Unit
+) {
     val blacklistedMethods =
         listOf(
             BlacklistedInputMethod(
@@ -269,6 +309,6 @@ fun SetupOrMain(settingsViewModel: SettingsViewModel = viewModel(), billing: Bil
             }
         }
     } else {
-        SettingsMain(settingsViewModel, billing = billing)
+        onReady()
     }
 }

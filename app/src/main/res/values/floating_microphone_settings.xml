@@ -1,0 +1,15 @@
+<resources>
+    <string name="floating_microphone">Floating microphone</string>
+    <string name="floating_microphone_summary">Dictate with your current keyboard</string>
+    <string name="floating_microphone_disclosure">Android accessibility access lets FUTO Voice Input inspect keyboard and editor windows, find the focused text field and insert your dictation. The microphone records when you tap it, and speech is transcribed on your device.</string>
+    <string name="floating_microphone_usage">Grant microphone permission and enable FUTO floating microphone in Android accessibility settings. Open a regular text field and tap the microphone above your keyboard.</string>
+    <string name="floating_microphone_permission_granted">Microphone permission granted</string>
+    <string name="floating_microphone_permission_missing">Microphone permission needed</string>
+    <string name="floating_microphone_app_permissions">Open app settings</string>
+    <string name="floating_microphone_service_enabled">Accessibility service enabled</string>
+    <string name="floating_microphone_service_disabled">Accessibility service disabled</string>
+    <string name="floating_microphone_accessibility_settings">Open accessibility settings</string>
+    <string name="keyboard_integration">Keyboard integration</string>
+    <string name="keyboard_integration_summary">Set up the voice input button in a compatible keyboard</string>
+    <string name="keyboard_integration_ready">FUTO Voice Input is enabled. Use the voice input button in a compatible keyboard.</string>
+</resources>

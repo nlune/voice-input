@@ -1,5 +1,6 @@
 package org.futo.voiceinput.settings.pages
 
+import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -143,6 +144,22 @@ fun HomeScreen(
         ConditionalUpdate()
 
         SettingsSeparator(stringResource(R.string.options))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            NavigationItem(
+                title = stringResource(R.string.floating_microphone),
+                subtitle = stringResource(R.string.floating_microphone_summary),
+                style = NavigationItemStyle.Misc,
+                navigate = { navController.navigate("floatingMicrophone") },
+                icon = painterResource(R.drawable.mic_2_)
+            )
+            NavigationItem(
+                title = stringResource(R.string.keyboard_integration),
+                subtitle = stringResource(R.string.keyboard_integration_summary),
+                style = NavigationItemStyle.Misc,
+                navigate = { navController.navigate("keyboardIntegration") },
+                icon = painterResource(R.drawable.keyboard_icon)
+            )
+        }
         NavigationItem(
             title = stringResource(R.string.languages),
             subtitle = null,

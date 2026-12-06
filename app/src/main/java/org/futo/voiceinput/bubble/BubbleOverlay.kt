@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -34,7 +35,10 @@ internal class BubbleOverlay(
     private val buttons = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
     private var shown = false
     private var lastLayout: WindowManager.LayoutParams? = null
-    private data class Controls(val phase: BubblePhase, val copy: Boolean, val languages: Set<Language>?)
+    private data class Controls(
+        val phase: BubblePhase, val copy: Boolean, val languages: Set<Language>?,
+        val diameterPx: Int, val transparency: Int
+    )
     private var controls: Controls? = null
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).roundToInt()
 
@@ -70,27 +74,37 @@ internal class BubbleOverlay(
             return
         }
         when (next.phase) {
-            BubblePhase.IDLE -> buttons.addView(ImageButton(context).apply {
-                setImageResource(org.futo.voiceinput.shared.R.drawable.mic_2_)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                setColorFilter(Color.WHITE)
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(Color.rgb(54, 60, 74))
-                }
-                setPadding(dp(12), dp(12), dp(12), dp(12))
-                contentDescription = context.getString(R.string.bubble_start)
-                tooltipText = contentDescription
-                setOnClickListener { onMic() }
-            }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { gravity = Gravity.END })
+            BubblePhase.IDLE -> {
+                val touchSize = maxOf(dp(48), next.diameterPx)
+                val inset = (touchSize - next.diameterPx) / 2
+                val glyphPadding = inset + next.diameterPx / 4
+                buttons.addView(ImageButton(context).apply {
+                    setImageResource(org.futo.voiceinput.shared.R.drawable.mic_2_)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    setColorFilter(Color.WHITE)
+                    background = InsetDrawable(GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(BubbleAppearance.colorArgb)
+                    }, inset)
+                    alpha = BubbleAppearance.opacity(next.transparency)
+                    setPadding(glyphPadding, glyphPadding, glyphPadding, glyphPadding)
+                    contentDescription = context.getString(R.string.bubble_start)
+                    tooltipText = contentDescription
+                    setOnClickListener { onMic() }
+                }, LinearLayout.LayoutParams(touchSize, touchSize).apply { gravity = Gravity.END })
+            }
             BubblePhase.LISTENING -> button(context.getString(R.string.bubble_finish), onMic)
             BubblePhase.PROCESSING -> button(context.getString(R.string.bubble_processing), null)
         }
         if (next.copy) button(context.getString(R.string.bubble_copy), onCopy)
     }
 
-    fun show(target: KeyboardTarget, phase: BubblePhase, copy: Boolean, languages: Set<Language>?) {
-        updateControls(Controls(phase, copy, languages))
+    fun show(
+        target: KeyboardTarget, phase: BubblePhase, copy: Boolean, languages: Set<Language>?,
+        appearance: BubbleAppearance = BubbleAppearance()
+    ) {
+        val diameter = minOf(dp(appearance.sizeDp), target.availableHeight)
+        updateControls(Controls(phase, copy, languages, diameter, appearance.transparency))
         val keyboard = target.bounds
         content.measure(
             View.MeasureSpec.makeMeasureSpec(keyboard.width() - dp(8), View.MeasureSpec.AT_MOST),

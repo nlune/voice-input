@@ -22,9 +22,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import org.futo.voiceinput.CrashLoggingApplication
 import org.futo.voiceinput.R
 import org.futo.voiceinput.loadRecognizerSettings
+import org.futo.voiceinput.settings.dataStore
 import org.futo.voiceinput.shared.RecognizerViewSettings
 import org.futo.voiceinput.shared.types.Language
 
@@ -41,6 +45,7 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
     private var phase = BubblePhase.IDLE
     private var choosingLanguage: RecognizerViewSettings? = null
     private var overlay: BubbleOverlay? = null
+    private var appearance = BubbleAppearance()
     private var connected = false
 
     private val screen = object : BroadcastReceiver() {
@@ -52,6 +57,12 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
     override fun onCreate() {
         super.onCreate()
         lifecycle.currentState = Lifecycle.State.STARTED
+        lifecycleScope.launch {
+            dataStore.data.map { BubbleAppearance.from(it) }.distinctUntilChanged().collect {
+                appearance = it
+                render()
+            }
+        }
         registerReceiver(screen, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
@@ -115,7 +126,7 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
             overlay?.hide()
         } else {
             try {
-                overlay?.show(current, phase, session.canCopy, choosingLanguage?.decodingConfiguration?.languages)
+                overlay?.show(current, phase, session.canCopy, choosingLanguage?.decodingConfiguration?.languages, appearance)
             } catch (_: WindowManager.BadTokenException) {
                 // A window token can disappear during a display transition. Drop
                 // this target; the next window/input event can attach the overlay.

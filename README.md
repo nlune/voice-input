@@ -12,13 +12,15 @@ Development has largely shifted focus to the [FUTO Keyboard app](https://keyboar
 
 ## Floating microphone
 
-On Android 13 and later, the floating microphone lets you dictate with your current keyboard. Open **FUTO Voice Input → Floating microphone**, review the accessibility disclosure, and grant microphone access. Open **Accessibility settings** from that page and enable **FUTO floating microphone**. Return to FUTO Voice Input to check both permissions. You can configure **Languages** and **Model** from the main settings screen at any time.
+On Android 13 and later, open **FUTO Voice Input → Floating microphone**. The setup page guides you through granting microphone permission and enabling **FUTO floating microphone** in Android accessibility settings. Once both are enabled, tap the practice field to open your current keyboard and try dictation.
+
+Under **Appearance**, choose a small (40 dp), standard (48 dp), or large (56 dp) microphone and adjust transparency from 0% to 70%. The preview updates as you adjust it. Changes are saved on this device and apply to the idle microphone above the keyboard. Recording and recovery controls stay fully visible.
 
 If Android blocks accessibility access for an APK you installed directly from a source you trust, you may need **App info → More → Allow restricted settings** before enabling the service. Menu labels may vary by device. See [Android's restricted settings guide](https://support.google.com/android/answer/12623953).
 
 Open a text field with your keyboard docked, tap the microphone above the keyboard to record, then tap it again to finish. Transcription runs on your device. Add a space before dictating after an unfinished word if you want to separate it from the transcript.
 
-If you denied microphone permission, use **Open app settings** on the floating microphone page, then choose **Permissions → Microphone**. FUTO needs microphone permission for all dictation modes. If you prefer to keep accessibility access off, use FUTO through a compatible keyboard or an app that uses Android's speech intent. On Android 13 and later, **Keyboard integration** in FUTO Voice Input opens the setup for compatible keyboards. Earlier Android versions use the original setup.
+If you denied microphone permission, tap **Grant Microphone** to try again. When Android stops offering the prompt, use **Open app settings** and choose **Permissions → Microphone**. FUTO needs microphone permission for all dictation modes. If you prefer to keep accessibility access off, use FUTO through a compatible keyboard or an app that uses Android's speech intent. On Android 13 and later, **Keyboard integration** in FUTO Voice Input opens the setup for compatible keyboards. Earlier Android versions use the original setup.
 
 The bubble requires a docked on-screen keyboard on the primary display and a text field that Android can identify. It stays hidden in password fields and on the lock screen. Some custom editors may never show the bubble. If you switch fields before dictation finishes, FUTO can offer **Copy transcript** when you return to an eligible field.
 
@@ -97,7 +99,7 @@ Some prebuilt binaries are included in the `libs` directory to make the build fa
 
 ### Floating microphone manual checks
 
-1. On Android 13 or later with FUTO's voice IME disabled, open FUTO Voice Input. Check that you can open **Languages** and **Model**. Open **Floating microphone**, deny microphone permission, then grant it from app settings. Enable and disable the accessibility service and confirm the page updates when you return each time.
+1. On Android 13 or later with FUTO's voice IME disabled, open FUTO Voice Input. Check that you can open **Languages** and **Model**. Open **Floating microphone**, deny microphone permission, then grant it from app settings. Enable and disable the accessibility service and confirm the setup page updates when you return each time. Once enabled, dictate into **Practice text**. Change the size and transparency, reopen the app, and compare the preview with the microphone above your keyboard.
 2. With the service enabled, try a native editor and a browser text field with two different docked keyboards. Dictate between existing words, replace a selection, and resume typing with each keyboard.
 3. During another recording, switch to a different field in the same app, dismiss the keyboard, or rotate the device. Check that the microphone is released and no transcript lands in either field. Check that **Copy transcript** requires a tap and only appears in an eligible editor.
 4. Focus a password field, lock the device, or disable accessibility access during a recording. Check that the bubble disappears and capture ends. Verify the speech intent and voice IME still work, including on an older Android version if available.

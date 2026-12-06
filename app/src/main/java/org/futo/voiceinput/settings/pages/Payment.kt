@@ -397,7 +397,7 @@ fun PaymentFailedScreen(onExit: () -> Unit = { }) {
         ParagraphText( when(BuildConfig.FLAVOR) {
             "fDroid" -> stringResource(R.string.payment_failed_body_ex)
             "dev" -> stringResource(R.string.payment_failed_body_ex)
-            "standalone" -> stringResource(R.string.payment_failed_body_ex)
+            "standalone", "floatingMic" -> stringResource(R.string.payment_failed_body_ex)
             else -> stringResource(R.string.payment_failed_body)
         })
         ShareFeedbackOption(title = stringResource(R.string.contact_support))

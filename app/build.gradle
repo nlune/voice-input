@@ -76,20 +76,21 @@ android {
         }
     }
 
-    final def keystorePropertiesFile = rootProject.file("keystore.properties")
-    def releaseSigning = signingConfigs.debug
-    if (keystorePropertiesFile.exists()) {
-        final def keystoreProperties = new Properties()
-        keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
-        releaseSigning = signingConfigs.create("release") {
-            keyAlias keystoreProperties['keyAlias']
-            keyPassword keystoreProperties['keyPassword']
-            storeFile rootProject.file(keystoreProperties['storeFile'])
-            storePassword keystoreProperties['storePassword']
+    def loadReleaseSigner = { String name, File propertiesFile ->
+        def properties = new Properties()
+        propertiesFile.withInputStream { properties.load(it) }
+        signingConfigs.create(name) {
+            keyAlias properties['keyAlias']
+            keyPassword properties['keyPassword']
+            storeFile rootProject.file(properties['storeFile'])
+            storePassword properties['storePassword']
         }
-    } else {
-    	project.logger.lifecycle('keystore.properties not found, APK may not be signed')
     }
+
+    def upstreamKeystore = rootProject.file("keystore.properties")
+    def upstreamSigner = upstreamKeystore.exists() ? loadReleaseSigner("release", upstreamKeystore) : signingConfigs.debug
+    def forkKeystore = providers.gradleProperty("floatingMicKeystoreProperties").orNull
+    def forkSigner = forkKeystore ? loadReleaseSigner("floatingMicRelease", rootProject.file(forkKeystore)) : null
 
     final def crashReportPropertiesFile = rootProject.file("crashreporting.properties")
     final def crashReportProperties = new Properties()
@@ -103,7 +104,6 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig releaseSigning
         }
 
         buildTypes.each {
@@ -156,6 +156,14 @@ android {
             dimension "version"
         }
 
+        floatingMic {
+            dimension "version"
+            applicationId "io.github.nlune.floatingvoiceinput"
+            versionName "1.0.0"
+            versionCode 1
+            if (forkSigner != null) signingConfig forkSigner
+        }
+
         dev {
             dimension "version"
             versionNameSuffix "-dev"
@@ -171,7 +179,18 @@ android {
         }
     }
 
+    productFlavors.matching { it.name != 'floatingMic' }.configureEach {
+        signingConfig upstreamSigner
+    }
+
     sourceSets {
+        floatingMic {
+            java.srcDir 'src/withoutUpdateChecking/java'
+            java.srcDir 'src/payPalBilling/java'
+            res.srcDir 'src/payPalBilling/res'
+            java.srcDir 'src/nonDev/java'
+        }
+
         dev {
             // Include update checking for testing
             java.srcDir 'src/withUpdateChecking/java'

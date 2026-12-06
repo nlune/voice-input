@@ -1,4 +1,4 @@
-# Unreleased — floating microphone fork
+# Floating Voice Input 1.0.0
 
 * Add a floating microphone for docked keyboards on Android 13 and later, with guided setup and a practice field.
 * Start dictation silently, see the live input level, and use ✓ to insert the transcript or × to discard the recording.

@@ -246,9 +246,9 @@ fun useDefaultVoiceInputIntent(i: Int): MutableState<DefaultVoiceInputIntent> {
         val packageManager = context.packageManager
         val activity = intent.resolveActivity(packageManager)
 
-        val kind = if(activity.className == "com.android.internal.app.ResolverActivity") {
+        val kind = if (activity == null || activity.className == "com.android.internal.app.ResolverActivity") {
             DefaultVoiceInputIntentKind.NO_DEFAULT
-        } else if(activity.className == "org.futo.voiceinput.RecognizeActivity") {
+        } else if (activity.packageName == context.packageName && activity.className == "org.futo.voiceinput.RecognizeActivity") {
             DefaultVoiceInputIntentKind.FUTO_VOICE_INPUT
         } else {
             DefaultVoiceInputIntentKind.OTHER

@@ -1,0 +1,27 @@
+<resources>
+    <color name="floating_voice_input_icon_background">#203F58</color>
+    <string name="app_name">Floating Voice Input</string>
+    <string name="recognize_activity">@string/app_name</string>
+    <string name="voice_input_method">@string/app_name</string>
+    <string name="voice_input">@string/app_name</string>
+    <string name="bubble_service_name">@string/app_name</string>
+    <string name="futo_voice_input_settings">Floating Voice Input settings</string>
+    <string name="distribution_notice" translatable="false">Floating Voice Input is an independent, modified version of FUTO Voice Input.</string>
+    <string name="issue_tracker_url" translatable="false">https://github.com/nlune/voice-input/issues</string>
+    <string name="send_feedback">Send feedback to FUTO</string>
+    <string name="floating_microphone_permission_body">Floating Voice Input uses the microphone when you start dictation.</string>
+    <string name="floating_microphone_disclosure">Accessibility access lets Floating Voice Input inspect keyboard and editor windows and insert dictation into the focused text field. Enable Floating Voice Input in Android settings.</string>
+    <string name="bubble_missing_mic">Allow microphone access in Floating Voice Input settings.</string>
+    <string name="bubble_model_error">Check your model in Floating Voice Input settings and try again.</string>
+    <string name="bubble_busy">Floating Voice Input is already in use.</string>
+    <string name="keyboard_integration_ready">Floating Voice Input is enabled. Use the voice input button in a compatible keyboard.</string>
+    <string name="enable_ime_body">Enable Floating Voice Input in Android keyboard settings to use it from a compatible keyboard.</string>
+    <string name="setup_which_voice_input_to_use_voice">@string/app_name</string>
+    <string name="help_paragraph_1">You can use Floating Voice Input in supported apps and keyboards.</string>
+    <string name="help_paragraph_8">Some keyboards cannot launch an external voice input app from their own voice button.</string>
+    <string name="gboard_incompatible_details">Gboard uses its own voice typing system. On Android 13 and later, use the floating microphone to dictate with Gboard.</string>
+    <string name="swiftkey_incompatible_details">Disable “Rich voice input” in SwiftKey settings to use Floating Voice Input from the keyboard button.</string>
+    <string name="typewise_incompatible_details">Typewise has no voice input button. On Android 13 and later, use the floating microphone to dictate with Typewise.</string>
+    <string name="samsung_keyboard_incompatible_details">Samsung Keyboard limits its voice button to Samsung Voice Input and Google Voice Input. On Android 13 and later, use the floating microphone to dictate with Samsung Keyboard.</string>
+    <string name="crashed_text">Floating Voice Input has crashed.</string>
+</resources>

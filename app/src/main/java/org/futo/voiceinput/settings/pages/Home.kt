@@ -86,12 +86,12 @@ fun ShareFeedbackOption(title: String = stringResource(R.string.send_feedback)) 
 @Composable
 fun IssueTrackerOption(title: String = stringResource(R.string.issue_tracker)) {
     val context = LocalContext.current
-    val mailUri = "https://github.com/futo-org/voice-input/issues"
+    val trackerUri = stringResource(R.string.issue_tracker_url)
 
     NavigationItem(
         title = title,
         style = NavigationItemStyle.Misc,
-        navigate = { context.openURI(mailUri) },
+        navigate = { context.openURI(trackerUri) },
         icon = painterResource(R.drawable.alert_circle)
     )
 }
@@ -139,6 +139,10 @@ fun HomeScreen(
     SettingsRootList {
         Spacer(modifier = Modifier.height(12.dp))
         ScreenTitle(stringResource(R.string.futo_voice_input_settings))
+        val distributionNotice = stringResource(R.string.distribution_notice)
+        if (distributionNotice.isNotEmpty()) {
+            Text(distributionNotice, style = Typography.SmallMl, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             FloatingMicrophoneEntry { navController.navigate("floatingMicrophone") }
         }
@@ -227,6 +231,15 @@ fun HomeScreen(
         )
         ShareFeedbackOption()
         IssueTrackerOption()
+        if (BuildConfig.FLAVOR == "floatingMic") {
+            val context = LocalContext.current
+            NavigationItem(
+                title = stringResource(R.string.github_releases),
+                style = NavigationItemStyle.Misc,
+                navigate = { context.openURI("https://github.com/nlune/voice-input/releases") },
+                icon = painterResource(R.drawable.code)
+            )
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
         ConditionalWhatsNew(orElse = { ConditionalUnpaidNoticeWithNav(navController) })

@@ -1,4 +1,10 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="github_releases">Releases on GitHub</string>
+    <string name="source_license">FUTO Source First License 1.0</string>
+    <string name="model_license">FUTO Model Weights License (Restricted Use) 1.0</string>
+    <string name="asr4all_notice">The included speech model is derived from Asr4All. By using it, you agree to the model license, including its limitations.</string>
+    <string name="distribution_notice" translatable="false"></string>
+    <string name="issue_tracker_url" translatable="false">https://github.com/futo-org/voice-input/issues</string>
     <string name="app_name">FUTO Voice Input</string>
     <string name="voice_input_method">FUTO Voice Input Method</string>
     <string name="support_email" translatable="false">voiceinput@futo.org</string>

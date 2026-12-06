@@ -14,8 +14,15 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -26,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import org.futo.voiceinput.BuildConfig
 import org.futo.voiceinput.R
 import org.futo.voiceinput.settings.ScreenTitle
 import org.futo.voiceinput.settings.SettingsRootColumn
@@ -87,10 +95,29 @@ fun CreditItem(name: String, thanksFor: String, link: String, license: String, c
 }
 
 @Composable
+private fun LicenseText(title: String, asset: String) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    TextButton(onClick = { expanded = !expanded }) { Text(title) }
+    if (expanded) {
+        val assets = LocalContext.current.assets
+        val terms = remember(assets, asset) {
+            assets.open("licenses/$asset").bufferedReader().use { it.readText() }
+        }
+        Text(terms, style = Typography.Body.Regular, modifier = Modifier.padding(horizontal = 16.dp))
+    }
+}
+
+@Composable
 @Preview
 fun CreditsScreen(openDependencies: () -> Unit = {}, navController: NavHostController = rememberNavController()) {
     SettingsRootList {
         ScreenTitle(title = stringResource(id = R.string.credits_title), showBack = true, navController = navController)
+
+        if (BuildConfig.FLAVOR == "floatingMic") {
+            Text(stringResource(R.string.asr4all_notice), modifier = Modifier.padding(16.dp))
+            LicenseText(stringResource(R.string.model_license), "ASR4ALL-LICENSE.txt")
+            LicenseText(stringResource(R.string.source_license), "LICENSE.md")
+        }
 
         CreditItem(
             name = "OpenAI Whisper",

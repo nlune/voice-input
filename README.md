@@ -1,8 +1,14 @@
-# FUTO Voice Input with a floating microphone
+# Floating Voice Input
 
 This fork adds an on-device dictation button for Android 13 and later. Open a text field with your usual keyboard, tap the microphone, and dictate. The floating controls let you finish or discard a recording without switching keyboards.
 
+**[Download the Android APK](https://github.com/nlune/voice-input/releases/latest)** for ARM64 phones. Open the APK and follow Android’s install prompts. On Android 13 and later, open **Floating Voice Input → Floating microphone** to finish setup. Preview users should enable the release’s service and turn off the preview’s service to keep one microphone on screen.
+
+For updates, open the same release page and install the newer APK over the existing app. Android keeps the release’s settings. The preview has its own settings because it uses a separate package ID.
+
 The fork is maintained on `nlune/voice-input`’s `main` branch. FUTO maintains the original application on [`futo-org/voice-input`’s `master` branch](https://github.com/futo-org/voice-input/tree/master). Official FUTO downloads and support are available on the [upstream project website](https://voiceinput.futo.org/).
+
+The included English speech model is derived from Asr4All. Use of the embedded model is subject to the Limitations in the [FUTO Model Weights License (Restricted Use) 1.0](app/src/floatingMic/assets/licenses/ASR4ALL-LICENSE.txt).
 
 ## Upstream status
 
@@ -14,7 +20,7 @@ FUTO’s development has largely shifted focus to the [FUTO Keyboard app](https:
 
 Tap × to discard the recording or ✓ to insert the transcript into the focused field.
 
-On Android 13 and later, open **FUTO Voice Input → Floating microphone**. The setup page guides you through granting microphone permission and enabling **FUTO floating microphone** in Android accessibility settings. Once both are enabled, tap the practice field to open your current keyboard and try dictation.
+On Android 13 and later, open **Floating Voice Input → Floating microphone**. The setup page guides you through granting microphone permission and enabling **FUTO floating microphone** in Android accessibility settings. Once both are enabled, tap the practice field to open your current keyboard and try dictation.
 
 Under **Appearance**, choose **Baby blue** (default) or **Dusty pink** for the microphone and recording controls. Choose a small (40 dp), standard (48 dp), or large (56 dp) microphone and adjust transparency from 0% to 70%. The preview updates as you adjust it. Changes are saved on this device and apply to the idle microphone above the keyboard. After five seconds of inactivity, the microphone shrinks. Its touch area stays the same size. Recording and recovery controls stay fully visible.
 
@@ -109,6 +115,18 @@ There are four build flavors:
 * `fDroid` - does not include Play Store billing nor auto-update
 
 Some prebuilt binaries are included in the `libs` directory to make the build faster, there are also instructions to build them yourself.
+
+### Build a public APK
+
+The `floatingMic` flavor uses the permanent package ID `io.github.nlune.floatingvoiceinput`. Increment its `versionCode` and update its `versionName` in `app/build.gradle` for each release. Build the ARM64 release from a checkout with submodules initialized:
+
+```sh
+./gradlew :app:assembleFloatingMicRelease -Pandroid.injected.build.abi=arm64-v8a
+```
+
+Sign the unsigned APK with Android Build Tools’ `apksigner sign` and the existing Floating Voice Input release key, then run `apksigner verify --verbose --print-certs` on the signed file. Publish the APK and its SHA-256 checksum in a GitHub Release tagged to that source commit. Android requires the same signing identity for subsequent updates. Keep a recoverable, encrypted backup of the keystore and its password.
+
+### Build a preview
 
 To build the side-by-side **FUTO Voice Preview** for an ARM64 phone, run `./gradlew :app:assembleDevDebug -PfloatingMicPreview=true -Pandroid.injected.build.abi=arm64-v8a`. Keep your Android debug keystore so subsequent builds can update the preview in place.
 

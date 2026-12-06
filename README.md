@@ -10,6 +10,10 @@ FUTO’s development has largely shifted focus to the [FUTO Keyboard app](https:
 
 ## Floating microphone
 
+<img src="docs/images/floating-microphone-recording.png" width="360" alt="Baby-blue floating microphone above an Android keyboard during recording, with cancel on the left, the audio meter in the center, and finish on the right.">
+
+Tap × to discard the recording or ✓ to insert the transcript into the focused field.
+
 On Android 13 and later, open **FUTO Voice Input → Floating microphone**. The setup page guides you through granting microphone permission and enabling **FUTO floating microphone** in Android accessibility settings. Once both are enabled, tap the practice field to open your current keyboard and try dictation.
 
 Under **Appearance**, choose **Baby blue** (default) or **Dusty pink** for the microphone and recording controls. Choose a small (40 dp), standard (48 dp), or large (56 dp) microphone and adjust transparency from 0% to 70%. The preview updates as you adjust it. Changes are saved on this device and apply to the idle microphone above the keyboard. After five seconds of inactivity, the microphone shrinks. Its touch area stays the same size. Recording and recovery controls stay fully visible.

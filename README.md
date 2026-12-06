@@ -97,6 +97,8 @@ There are four build flavors:
 
 Some prebuilt binaries are included in the `libs` directory to make the build faster, there are also instructions to build them yourself.
 
+To build the side-by-side **FUTO Voice Preview** for an ARM64 phone, run `./gradlew :app:assembleDevDebug -PfloatingMicPreview=true -Pandroid.injected.build.abi=arm64-v8a`. Keep your Android debug keystore so subsequent builds can update the preview in place.
+
 ### Floating microphone manual checks
 
 1. On Android 13 or later with FUTO's voice IME disabled, open FUTO Voice Input. Check that you can open **Languages** and **Model**. Open **Floating microphone**, deny microphone permission, then grant it from app settings. Enable and disable the accessibility service and confirm the setup page updates when you return each time. Once enabled, dictate into **Practice text**. Change the size and transparency, reopen the app, and compare the preview with the microphone above your keyboard.

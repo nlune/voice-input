@@ -19,7 +19,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
+        android:label="${launcherLabel}"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.WhisperVoiceInput"
@@ -90,7 +90,7 @@
             android:name=".bubble.DictationBubbleService"
             android:enabled="@bool/dictation_bubble_supported"
             android:exported="true"
-            android:label="@string/bubble_service_name"
+            android:label="${floatingMicLabel}"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />

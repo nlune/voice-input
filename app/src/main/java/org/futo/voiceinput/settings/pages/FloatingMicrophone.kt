@@ -10,6 +10,8 @@ import android.os.Build
 import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
+import android.view.ViewTreeObserver
+import android.view.WindowInsets
 import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
@@ -22,10 +24,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -52,7 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -87,6 +87,15 @@ fun FloatingMicrophoneScreen(numberOfResumes: Int, navController: NavHostControl
     val activity = LocalContext.current as SettingsActivity
     val accessibilityManager = activity.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
     val service = ComponentName(activity, DictationBubbleService::class.java)
+    val root = LocalView.current.rootView
+    fun keyboardVisible() = root.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true
+    var practicingWithKeyboard by remember(root) { mutableStateOf(keyboardVisible()) }
+    DisposableEffect(root) {
+        // The activity decor can consume IME insets before they reach Compose.
+        val listener = ViewTreeObserver.OnGlobalLayoutListener { practicingWithKeyboard = keyboardVisible() }
+        root.viewTreeObserver.addOnGlobalLayoutListener(listener)
+        onDispose { root.viewTreeObserver.removeOnGlobalLayoutListener(listener) }
+    }
     val microphonePermission by useIsMicrophonePermitted(numberOfResumes)
     val canRequestAgain = remember(numberOfResumes) {
         activity.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)
@@ -117,7 +126,7 @@ fun FloatingMicrophoneScreen(numberOfResumes: Int, navController: NavHostControl
                 microphonePermission == Status.True && !serviceEnabled -> AccessibilityPermissionCard(activity)
                 microphonePermission == Status.True -> PracticeCard(activity)
             }
-            if (WindowInsets.ime.getBottom(LocalDensity.current) == 0) AppearanceCard()
+            if (!practicingWithKeyboard) AppearanceCard()
         }
     }
 }

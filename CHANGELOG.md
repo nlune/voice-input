@@ -1,3 +1,7 @@
+# Floating Voice Input 1.0.1
+
+* The floating microphone now checks again when a docked keyboard opens or an app briefly loses track of the focused field. This helps the icon appear without another tap.
+
 # Floating Voice Input 1.0.0
 
 * Add a floating microphone for docked keyboards on Android 13 and later, with guided setup and a practice field.

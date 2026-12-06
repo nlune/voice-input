@@ -27,6 +27,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -53,6 +54,7 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
     private var target: KeyboardTarget? = null
     private var recording: BubbleRecording? = null
     private var preparing: Job? = null
+    private var visibilityRetry: Job? = null
     private var modelManager: ModelManager? = null
     private lateinit var warmup: Job
     private var phase = BubblePhase.IDLE
@@ -63,7 +65,10 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
 
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == Intent.ACTION_SCREEN_OFF) observe(null) else refresh()
+            if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                visibilityRetry?.cancel()
+                observe(null)
+            } else refreshAfterTransition()
         }
     }
 
@@ -106,18 +111,20 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
                 }
             }
         }
-        refresh()
+        refreshAfterTransition()
     }
 
     override fun onCreateInputMethod(): InputMethod =
         object : InputMethod(this) {
             override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
+                visibilityRetry?.cancel()
                 generation++
                 info = attribute
                 fieldResourceName = editorResourceName(attribute)
-                refresh()
+                refreshAfterTransition()
             }
             override fun onFinishInput() {
+                visibilityRetry?.cancel()
                 info = null
                 observe(null)
             }
@@ -132,13 +139,32 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
                 observe(null)
             }
         }
-        refresh()
+        // A content update can briefly invalidate a visible editor. Give that
+        // loss the same recovery window as a focus or keyboard transition.
+        if (target != null || event.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+            refreshAfterTransition()
+        } else {
+            refresh()
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         observe(null)
+        refreshAfterTransition()
+    }
+
+    private fun refreshAfterTransition() {
         refresh()
+        if (!connected || info == null || target != null || visibilityRetry?.isActive == true) return
+        // The input connection, focused node and docked IME bounds can become
+        // available on different frames, without another accessibility event.
+        visibilityRetry = lifecycleScope.launch {
+            for (waitMs in listOf(32L, 64L, 128L, 256L, 512L)) {
+                delay(waitMs)
+                refresh()
+            }
+        }
     }
 
     private fun refresh() {
@@ -158,6 +184,7 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
         val lost = session.observe(next?.editor)
         if (lost) recording?.finish()
         render()
+        if (target != null) visibilityRetry?.cancel()
     }
 
     private fun render() {
@@ -306,6 +333,7 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
     }
 
     private fun clearRecording() {
+        visibilityRetry?.cancel()
         preparing?.cancel()
         preparing = null
         session.clear()

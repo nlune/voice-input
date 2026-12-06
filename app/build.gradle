@@ -19,7 +19,7 @@ def getVersionCode = { ->
 
     try {
         def result = providers.exec {
-            commandLine 'git', 'rev-list', '--count', 'master'
+            commandLine 'git', 'rev-list', '--count', 'HEAD'
         }.standardOutput.asText.get()
 
         return Integer.parseInt(result.toString().trim())
@@ -51,12 +51,15 @@ licenseList {
     defaultVariant = "freeRelease"
 }
 
+def floatingMicPreview = providers.gradleProperty('floatingMicPreview').map { it.toBoolean() }.getOrElse(false)
+
 android {
     namespace 'org.futo.voiceinput'
     compileSdk 36
 
     defaultConfig {
         applicationId "org.futo.voiceinput"
+        manifestPlaceholders = [launcherLabel: '@string/app_name', floatingMicLabel: '@string/bubble_service_name']
         minSdk 24
         targetSdk 36
         versionCode getVersionCode()
@@ -156,7 +159,10 @@ android {
         dev {
             dimension "version"
             versionNameSuffix "-dev"
-            applicationIdSuffix ".dev"
+            applicationIdSuffix floatingMicPreview ? ".dev.preview" : ".dev"
+            if (floatingMicPreview) {
+                manifestPlaceholders = [launcherLabel: 'FUTO Voice Preview', floatingMicLabel: 'FUTO floating microphone (Preview)']
+            }
         }
 
         devSameId {

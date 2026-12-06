@@ -22,6 +22,7 @@ class CrashLoggingApplication : Application(), ComponentCallbacks2 {
         private var libraryInitialized = false
 
         @JvmStatic
+        @Synchronized
         fun getModelManager(context: Context): ModelManager? {
             if(!libraryInitialized) {
                 System.loadLibrary("voiceinput")

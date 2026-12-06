@@ -3,6 +3,8 @@ package org.futo.voiceinput.shared.ggml
 
 import androidx.annotation.Keep
 import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.newSingleThreadContext
@@ -19,6 +21,10 @@ enum class DecodingMode(val value: Int) {
 
 class BailLanguageException(val language: String, val samples: FloatArray): Exception()
 class InferenceCancelledException : Exception()
+class InferenceFailedException : Exception("Speech inference failed")
+
+internal fun requireInferenceResult(result: String?): String = result ?: throw InferenceFailedException()
+
 class InvalidModelException(val fileError: Boolean) : Exception("The Whisper model could not be loaded from the given buffer")
 
 @Keep
@@ -56,6 +62,10 @@ class WhisperGGML(
         if(handle == 0L) {
             throw IllegalStateException("WhisperGGML has already been closed, cannot infer")
         }
+        // Clear cancellation exactly once per inference. Checking the job after
+        // clearing closes the race with a reset issued just before JNI entry.
+        setCancellationNative(handle, false)
+        currentCoroutineContext().ensureActive()
         this@WhisperGGML.partialResultCallback = partialResultCallback
 
         if(tier >= 3) return@withContext offlineInfer(sampleFlow, prompt, languages, bailLanguages)
@@ -77,8 +87,7 @@ class WhisperGGML(
 
             if(awaitingOfflineFallback) return@withContext offlineInfer(frames, prompt, languages, bailLanguages)
 
-            val finalResult = stopStreamNative(handle, true) ?: "?"
-            return@withContext finalResult
+            return@withContext requireInferenceResult(stopStreamNative(handle, true))
         } catch(e: Throwable) {
             stopStreamNative(handle, false)
             throw e
@@ -109,8 +118,7 @@ class WhisperGGML(
 
         if(samples.isEmpty()) return@withContext ""
 
-        val result = offlineInferNative(handle, samples, prompt, languages, bailLanguages)?.trim()
-            ?: throw IllegalStateException("Inference failed")
+        val result = requireInferenceResult(offlineInferNative(handle, samples, prompt, languages, bailLanguages)).trim()
 
         if(result.startsWith("<>CANCELLED<>")) {
             if(result.contains("flag")) {
@@ -127,16 +135,16 @@ class WhisperGGML(
         }
     }
 
-    fun cancel() {
+    @Synchronized fun cancel() {
         if(handle == 0L) return
-        cancelNative(handle)
+        setCancellationNative(handle, true)
     }
 
     suspend fun close() = withContext(inferenceContext) {
-        if(handle != 0L) {
-            closeNative(handle)
+        synchronized(this@WhisperGGML) {
+            if (handle != 0L) closeNative(handle)
+            handle = 0L
         }
-        handle = 0L
     }
 
     private external fun openNative(path: String): Long
@@ -144,6 +152,6 @@ class WhisperGGML(
     private external fun startStreamNative(handle: Long, prompt: String, languages: Array<String>, bailLanguages: Array<String>, tier: Int): Boolean
     private external fun feedStreamNative(handle: Long, samples: FloatArray): Boolean
     private external fun stopStreamNative(handle: Long, finalize: Boolean): String?
-    private external fun cancelNative(handle: Long)
+    private external fun setCancellationNative(handle: Long, cancelled: Boolean)
     private external fun closeNative(handle: Long)
 }

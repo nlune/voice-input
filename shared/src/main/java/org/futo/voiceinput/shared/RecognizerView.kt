@@ -44,6 +44,18 @@ data class RecognizerViewSettings(
     val recordingConfiguration: RecordingSettings
 )
 
+fun RecognizerViewSettings.forLanguage(language: Language?): AudioRecognizerSettings {
+    if (language == null) {
+        return AudioRecognizerSettings(modelRunConfiguration, decodingConfiguration, recordingConfiguration)
+    }
+    val model = modelRunConfiguration.languageSpecificModels[language] ?: modelRunConfiguration.primaryModel
+    return AudioRecognizerSettings(
+        MultiModelRunConfiguration(model, emptyMap()),
+        decodingConfiguration.copy(languages = setOf(language)),
+        recordingConfiguration
+    )
+}
+
 private val VerboseAnnotations = hashMapOf(
     InferenceState.ExtractingMel to R.string.extracting_features,
     InferenceState.LoadingModel to R.string.loading_model,
@@ -283,20 +295,7 @@ class RecognizerView(
             lifecycleScope = lifecycleScope,
             modelManager = modelManager,
             listener = audioRecognizerListener,
-            settings = AudioRecognizerSettings(
-                modelRunConfiguration = settings.modelRunConfiguration.let {
-                    if(language != null) {
-                        val model = it.languageSpecificModels[language] ?: it.primaryModel
-                        it.copy(primaryModel = model, languageSpecificModels = emptyMap())
-                    } else it
-                },
-                decodingConfiguration = settings.decodingConfiguration.let {
-                    if(language != null) {
-                        it.copy(languages = setOf(language))
-                    } else it
-                },
-                recordingConfiguration = settings.recordingConfiguration
-            )
+            settings = settings.forLanguage(language)
         )
     } catch(e: ModelDoesNotExistException) {
         listener.modelNotFound()

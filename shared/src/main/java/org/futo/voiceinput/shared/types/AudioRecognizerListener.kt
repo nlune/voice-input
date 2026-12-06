@@ -13,6 +13,8 @@ interface AudioRecognizerListener {
     fun partialResult(result: String)
     fun decodingStatus(status: InferenceState)
     fun modelLoadingFailed()
+    fun inferenceFailed() = modelLoadingFailed()
+    fun captureFailed() = cancelled()
 
     fun loading()
     fun needPermission(onResult: (Boolean) -> Unit)

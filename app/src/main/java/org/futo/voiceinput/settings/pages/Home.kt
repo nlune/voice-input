@@ -1,17 +1,29 @@
 package org.futo.voiceinput.settings.pages
 
+import android.os.Build
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.translate
@@ -125,22 +137,11 @@ fun HomeScreen(
     val isSet = useIsConfiguredInFUTOKeyboard(defaultIME.value, 0, false)
 
     SettingsRootList {
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         ScreenTitle(stringResource(R.string.futo_voice_input_settings))
-        Text(
-            BuildConfig.VERSION_NAME,
-            style = Typography.Small,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp, 4.dp),
-            textAlign = TextAlign.End
-        )
-
-
-        ConditionalWhatsNew(orElse = {
-            ConditionalUnpaidNoticeWithNav(navController)
-        })
-        ConditionalUpdate()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            FloatingMicrophoneEntry { navController.navigate("floatingMicrophone") }
+        }
 
         SettingsSeparator(stringResource(R.string.options))
         NavigationItem(
@@ -165,6 +166,15 @@ fun HomeScreen(
             navigate = { navController.navigate("input") },
             icon = painterResource(R.drawable.shift)
         )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            NavigationItem(
+                title = stringResource(R.string.keyboard_integration),
+                subtitle = stringResource(R.string.keyboard_integration_summary),
+                style = NavigationItemStyle.Misc,
+                navigate = { navController.navigate("keyboardIntegration") },
+                icon = painterResource(R.drawable.keyboard_icon)
+            )
+        }
 
         SettingsSeparator(stringResource(R.string.miscellaneous))
         NavigationItem(
@@ -218,8 +228,9 @@ fun HomeScreen(
         ShareFeedbackOption()
         IssueTrackerOption()
 
-        Spacer(modifier = Modifier.height(32.dp))
-
+        Spacer(modifier = Modifier.height(16.dp))
+        ConditionalWhatsNew(orElse = { ConditionalUnpaidNoticeWithNav(navController) })
+        ConditionalUpdate()
         if (isAlreadyPaid.value) {
             Text(
                 stringResource(R.string.thank_you_for_using_the_paid_version_of_futo_voice_input),
@@ -228,6 +239,47 @@ fun HomeScreen(
                 textAlign = TextAlign.Center
             )
         }
+        Text(
+            BuildConfig.VERSION_NAME,
+            style = Typography.Small,
+            modifier = Modifier.fillMaxWidth().padding(24.dp, 12.dp),
+            textAlign = TextAlign.End
+        )
         Spacer(modifier = Modifier.height(32.dp))
+    }
+}
+
+@Composable
+private fun FloatingMicrophoneEntry(onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        color = colors.primaryContainer,
+        contentColor = colors.onPrimaryContainer,
+        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+    ) {
+        Row(
+            Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(44.dp).background(colors.primary, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painterResource(org.futo.voiceinput.shared.R.drawable.mic_2_),
+                    contentDescription = null,
+                    tint = colors.onPrimary,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.floating_microphone), style = Typography.Heading.Medium)
+                Text(stringResource(R.string.floating_microphone_summary), style = Typography.SmallMl)
+            }
+            Icon(Icons.Default.ArrowForward, contentDescription = null, modifier = Modifier.size(20.dp))
+        }
     }
 }

@@ -1,0 +1,31 @@
+<resources>
+    <string name="floating_microphone">Floating microphone</string>
+    <string name="floating_microphone_summary">Dictate with your current keyboard</string>
+    <string name="floating_microphone_intro">Use the keyboard you already have. Speech is transcribed on your device.</string>
+    <string name="floating_microphone_permission_title">Allow microphone access</string>
+    <string name="floating_microphone_permission_body">FUTO uses the microphone when you start dictation.</string>
+    <string name="floating_microphone_permission_recovery">In app settings, open Permissions and allow microphone access.</string>
+    <string name="floating_microphone_app_permissions">Open app settings</string>
+    <string name="floating_microphone_accessibility_title">Turn on accessibility access</string>
+    <string name="floating_microphone_disclosure">Accessibility access lets FUTO inspect keyboard and editor windows and insert dictation into the focused text field. Enable FUTO floating microphone in Android settings.</string>
+    <string name="floating_microphone_accessibility_settings">Open accessibility settings</string>
+    <string name="floating_microphone_manage_accessibility">Manage accessibility access</string>
+    <string name="floating_microphone_practice_title">Try dictation</string>
+    <string name="floating_microphone_practice_body">Tap the field to open your keyboard. Tap the microphone to dictate, or hold and drag it to move.</string>
+    <string name="floating_microphone_practice_field">Practice text</string>
+    <string name="floating_microphone_appearance">Appearance</string>
+    <string name="floating_microphone_size">Bubble size</string>
+    <string name="floating_microphone_size_small">Small</string>
+    <string name="floating_microphone_size_standard">Standard</string>
+    <string name="floating_microphone_size_large">Large</string>
+    <string name="floating_microphone_transparency">Transparency</string>
+    <string name="floating_microphone_transparency_value">%1$d%%</string>
+    <string name="floating_microphone_transparency_display">%1$s · %2$s</string>
+    <string name="keyboard_integration">Keyboard integration</string>
+    <string name="keyboard_integration_summary">Set up the voice input button in a compatible keyboard</string>
+    <string name="keyboard_integration_ready">FUTO Voice Input is enabled. Use the voice input button in a compatible keyboard.</string>
+    <string name="floating_microphone_vibrate">Vibrate when ready to drag</string>
+    <string name="floating_microphone_color">Bubble color</string>
+    <string name="floating_microphone_baby_blue">Baby blue</string>
+    <string name="floating_microphone_dusty_pink">Dusty pink</string>
+</resources>

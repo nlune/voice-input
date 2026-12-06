@@ -18,6 +18,10 @@ Use the existing recognizer, selected models, languages and recording preference
 
 Track the original input session and invalidate automatic insertion if the target changes, even when two fields belong to the same app. Recheck the input connection, eligibility and session immediately before committing a final result, at most once. Honor the editor's cursor and selected text. Never replace the whole field as a fallback. Offer an explicit Copy transcript action for an ordinary destination if the target was lost. Keep the pending result in memory only, discard it on a new recording or service shutdown, and suppress recovery controls on protected screens. Avoid logging field contents or transcripts.
 
+## Critical review decisions
+
+Scope initial placement to an identifiable docked keyboard on the default display. Treat input restarts as a new target. Bind the transcript to the original connection and issue one insertion request. Android provides no acknowledgement of the edit. Preserve explicit language selection when the configured model requires it. Test capture using actual speech, since a recorder may start successfully and receive silence. Test active keyboard composition and overlap with FUTO’s other dictation entry points. Distribution and Play submission are outside this local feature branch.
+
 ## Acceptance
 
 - On a real Android 13+ phone, open a notes field, dictate between two existing words, replace a selection, and resume typing with the original keyboard.

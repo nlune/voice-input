@@ -1,0 +1,134 @@
+package org.futo.voiceinput.bubble
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.annotation.RequiresApi
+import org.futo.voiceinput.R
+import org.futo.voiceinput.shared.types.Language
+import org.futo.voiceinput.shared.types.toWhisperString
+import java.util.Locale
+import kotlin.math.roundToInt
+
+internal enum class BubblePhase { IDLE, LISTENING, PROCESSING }
+
+@RequiresApi(33)
+internal class BubbleOverlay(
+    private val context: Context,
+    private val onMic: () -> Unit,
+    private val onCopy: () -> Unit,
+    private val onLanguage: (Language?) -> Unit
+) {
+    private val wm = context.getSystemService(WindowManager::class.java)!!
+    private val content = ScrollView(context)
+    private val buttons = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+    private var shown = false
+    private var lastLayout: WindowManager.LayoutParams? = null
+    private data class Controls(val phase: BubblePhase, val copy: Boolean, val languages: Set<Language>?)
+    private var controls: Controls? = null
+    private fun dp(value: Int) = (value * context.resources.displayMetrics.density).roundToInt()
+
+    init {
+        content.addView(buttons)
+        content.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+    }
+
+    private fun button(label: String, action: (() -> Unit)?) {
+        buttons.addView(Button(context).apply {
+            text = label
+            isAllCaps = false
+            if (action == null) isEnabled = false else setOnClickListener { action() }
+        })
+    }
+
+    private fun updateControls(next: Controls) {
+        if (next == controls) return
+        controls = next
+        buttons.removeAllViews()
+        if (next.languages != null) {
+            buttons.addView(TextView(context).apply {
+                setText(R.string.bubble_language)
+                setBackgroundColor(Color.DKGRAY)
+                setTextColor(Color.WHITE)
+                setPadding(dp(8), dp(6), dp(8), dp(6))
+            })
+            next.languages.sortedBy { it.name }.forEach { language ->
+                val locale = Locale.forLanguageTag(language.toWhisperString())
+                button(locale.getDisplayLanguage(locale)) { onLanguage(language) }
+            }
+            button(context.getString(R.string.cancel)) { onLanguage(null) }
+            return
+        }
+        when (next.phase) {
+            BubblePhase.IDLE -> buttons.addView(ImageButton(context).apply {
+                setImageResource(org.futo.voiceinput.shared.R.drawable.mic_2_)
+                setColorFilter(Color.WHITE)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.rgb(54, 60, 74))
+                }
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+                contentDescription = context.getString(R.string.bubble_start)
+                tooltipText = contentDescription
+                setOnClickListener { onMic() }
+            }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { gravity = Gravity.END })
+            BubblePhase.LISTENING -> button(context.getString(R.string.bubble_finish), onMic)
+            BubblePhase.PROCESSING -> button(context.getString(R.string.bubble_processing), null)
+        }
+        if (next.copy) button(context.getString(R.string.bubble_copy), onCopy)
+    }
+
+    fun show(keyboard: Rect, phase: BubblePhase, copy: Boolean, languages: Set<Language>?) {
+        updateControls(Controls(phase, copy, languages))
+        val topInset = wm.maximumWindowMetrics.windowInsets
+            .getInsetsIgnoringVisibility(WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout()).top
+        val available = keyboard.top - topInset - dp(8)
+        if (available < dp(48)) {
+            hide()
+            return
+        }
+        content.measure(
+            View.MeasureSpec.makeMeasureSpec(keyboard.width() - dp(8), View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(available, View.MeasureSpec.AT_MOST)
+        )
+        val layout = WindowManager.LayoutParams(
+            content.measuredWidth, content.measuredHeight,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.LEFT
+            x = if (context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL)
+                keyboard.left + dp(4) else keyboard.right - width - dp(4)
+            y = keyboard.top - height - dp(4)
+            fitInsetsTypes = 0
+            title = context.getString(R.string.bubble_service_name)
+        }
+        val last = lastLayout
+        if (!shown) {
+            wm.addView(content, layout)
+            shown = true
+        } else if (last == null || last.x != layout.x || last.y != layout.y ||
+            last.width != layout.width || last.height != layout.height) {
+            wm.updateViewLayout(content, layout)
+        }
+        lastLayout = layout
+    }
+
+    fun hide() {
+        if (shown) wm.removeViewImmediate(content)
+        shown = false
+        lastLayout = null
+    }
+}

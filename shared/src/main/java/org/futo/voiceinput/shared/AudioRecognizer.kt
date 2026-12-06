@@ -13,6 +13,7 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.media.MicrophoneDirection
 import android.os.Build
+import android.os.SystemClock
 import androidx.lifecycle.LifecycleCoroutineScope
 import com.konovalov.vad.Vad
 import com.konovalov.vad.config.FrameSize
@@ -20,21 +21,16 @@ import com.konovalov.vad.config.Mode
 import com.konovalov.vad.config.Model
 import com.konovalov.vad.config.SampleRate
 import com.konovalov.vad.models.VadModel
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 import org.futo.voiceinput.shared.ggml.InferenceCancelledException
-import org.futo.voiceinput.shared.ggml.InvalidModelException
 import org.futo.voiceinput.shared.types.AudioRecognizerListener
 import org.futo.voiceinput.shared.types.InferenceState
 import org.futo.voiceinput.shared.types.Language
@@ -102,7 +98,7 @@ class AudioRecognizer(
     private val listener: AudioRecognizerListener,
     private val settings: AudioRecognizerSettings
 ) {
-    private var isRecording = false
+    @Volatile private var isRecording = false
     private var recorder: AudioRecord? = null
 
     private val modelRunner = MultiModelRunner(modelManager)
@@ -111,8 +107,7 @@ class AudioRecognizer(
     private val useVAD = settings.recordingConfiguration.useVADAutoStop
     private var inhibitVAD = false
 
-    private val stopSignal = CompletableDeferred<Unit>()
-    private val audioChannel = Channel<FloatArray>(Channel.UNLIMITED)
+    private var audioChannel = Channel<FloatArray>(Channel.UNLIMITED)
     //private var floatSamples: FloatBuffer = FloatBuffer.allocate(16000 * 30)
     private var recorderJob: Job? = null
     private var modelJob: Job? = null
@@ -193,7 +188,11 @@ class AudioRecognizer(
     private fun clearCommunicationDevice() {
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            audioManager.clearCommunicationDevice()
+            try {
+                audioManager.clearCommunicationDevice()
+            } catch (_: SecurityException) {
+                // Some devices restrict communication routing to privileged callers.
+            }
         }
     }
 
@@ -221,20 +220,29 @@ class AudioRecognizer(
     }
 
     fun reset() {
-        recorder?.stop()
-        recorderJob?.cancel()
-
-        recorder?.release()
-        recorder = null
-
-        modelJob?.cancel()
         isRecording = false
+        recorderJob?.cancel()
+        recorderJob = null
+        releaseMicrophone()
+        audioChannel.cancel()
 
-        modelRunner.cancelAll()
+        modelJob?.takeIf { it.isActive }?.let {
+            it.cancel()
+            modelRunner.cancelAll()
+        }
+        modelJob = null
+    }
 
+    private fun releaseMicrophone() {
+        recorder?.let {
+            if (it.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                try { it.stop() } catch (_: IllegalStateException) { }
+            }
+            it.release()
+            recorder = null
+            clearCommunicationDevice()
+        }
         unfocusAudio()
-
-        clearCommunicationDevice()
     }
 
     fun finish() {
@@ -329,16 +337,22 @@ class AudioRecognizer(
         var numConsecutiveSpeech = 0
 
         val samples = ShortArray(1600)
-        val recordingStartTime = System.currentTimeMillis()
+        val recordingStartTime = SystemClock.elapsedRealtime()
 
         while (isRecording) {
             yield()
             val nRead = recorder.read(samples, 0, 1600, AudioRecord.READ_BLOCKING)
-            if (nRead <= 0) break
+            check(nRead > 0) { "Microphone read failed" }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                check(recorder.activeRecordingConfiguration?.isClientSilenced != true) {
+                    "Microphone capture is silenced"
+                }
+            }
             yield()
 
             val hasNotTalkedRecently = hasTalked && (numConsecutiveNonSpeech > 66) && useVAD && !inhibitVAD
-            if (hasNotTalkedRecently) {
+            val timeLimitReached = !canExpandSpace && SystemClock.elapsedRealtime() - recordingStartTime >= 30_000
+            if (hasNotTalkedRecently || timeLimitReached) {
                 yield()
                 withContext(Dispatchers.Main) {
                     finish()
@@ -380,7 +394,7 @@ class AudioRecognizer(
 
             // Don't set hasTalked if the start sound may still be playing, otherwise on some
             // devices the rms just explodes and `hasTalked` is always true
-            val startSoundPassed = (System.currentTimeMillis() - recordingStartTime) > 600
+            val startSoundPassed = (SystemClock.elapsedRealtime() - recordingStartTime) > 600
             if (!startSoundPassed) {
                 numConsecutiveSpeech = 0
                 numConsecutiveNonSpeech = 0
@@ -398,7 +412,7 @@ class AudioRecognizer(
             }
 
             // Check if mic is blocked
-            val blockCheckTimePassed = (System.currentTimeMillis() - recordingStartTime) > 2000
+            val blockCheckTimePassed = (SystemClock.elapsedRealtime() - recordingStartTime) > 2000
             if (!anyNoiseAtAll && canMicBeBlocked && blockCheckTimePassed) {
                 isMicBlocked = true
             }
@@ -428,6 +442,7 @@ class AudioRecognizer(
                 if (nRead2 > 0) {
                     audioChannel.trySend(samples.sliceArray(0 until nRead2).map { it.toFloat() / Short.MAX_VALUE.toFloat() }.toFloatArray())
                 } else {
+                    check(nRead2 == 0) { "Microphone read failed" }
                     break
                 }
             }
@@ -454,18 +469,27 @@ class AudioRecognizer(
             val recorder = createAudioRecorder()
 
             recorder.startRecording()
+            check(recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING)
             this.recorder = recorder
 
             isRecording = true
 
             recorderJob = lifecycleScope.launch {
-                withContext(Dispatchers.Default) {
-                    if(useVAD) {
-                        createVad().use { vad ->
-                            recordingJob(recorder, vad)
+                try {
+                    withContext(Dispatchers.Default) {
+                        if (useVAD) {
+                            createVad().use { vad -> recordingJob(recorder, vad) }
+                        } else {
+                            recordingJob(recorder, null)
                         }
-                    } else {
-                        recordingJob(recorder, null)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // A normal finish can also unblock a pending read.
+                    if (isRecording && this@AudioRecognizer.recorder === recorder) {
+                        reset()
+                        listener.captureFailed()
                     }
                 }
             }
@@ -493,12 +517,19 @@ class AudioRecognizer(
     }
 
     private fun startRecording() {
+        audioChannel = Channel(Channel.UNLIMITED)
         val device = try {
             createRecorderAndJob(settings.recordingConfiguration.preferBluetoothMic)
         } catch (e: SecurityException) {
             // It's possible we may have lost permission, so let's just ask for permission again
+            reset()
             clearCommunicationDevice()
             requestPermission()
+            return
+        } catch (_: RuntimeException) {
+            reset()
+            clearCommunicationDevice()
+            listener.captureFailed()
             return
         }
 
@@ -507,51 +538,28 @@ class AudioRecognizer(
         listener.recordingStarted(device)
 
         modelJob = lifecycleScope.launch {
-            withContext(Dispatchers.Default) {
-                try {
+            try {
+                val text = withContext(Dispatchers.Default) {
                     preloadModels()
-                } catch(e: InvalidModelException) {
-                    throw e
-
-                    withContext(Dispatchers.Main) {
-                        reset()
-                        listener.modelLoadingFailed()
-                    }
-                }
-
-                yield()
-
-                val text = try {
+                    yield()
                     modelRunner.run(
-                        audioChannel.receiveAsFlow().takeUntil(stopSignal),
+                        audioChannel.receiveAsFlow(),
                         settings.modelRunConfiguration,
                         settings.decodingConfiguration,
                         runnerCallback
                     )
-                } catch(e: InferenceCancelledException) {
-                    // job should already be canceled by this stage
-                    yield()
-                    ""
                 }
-
-                withContext(Dispatchers.Main) {
-                    yield()
-                    listener.finished(text)
-                }
+                listener.finished(text)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: InferenceCancelledException) {
+                reset()
+                listener.cancelled()
+            } catch (_: Exception) {
+                reset()
+                listener.modelLoadingFailed()
             }
         }
-    }
-
-    private fun <T> Flow<T>.takeUntil(signal: Deferred<Unit>): Flow<T> = channelFlow {
-        val collector = launch {
-            collect { send(it) }
-        }
-        select {
-            signal.onAwait { }
-            collector.onJoin { }
-        }
-
-        collector.cancel()
     }
 
 
@@ -578,9 +586,8 @@ class AudioRecognizer(
         }
 
         isRecording = false
-        recorder?.stop()
-
+        releaseMicrophone()
+        audioChannel.close()
         listener.processing()
-        stopSignal.complete(Unit)
     }
 }

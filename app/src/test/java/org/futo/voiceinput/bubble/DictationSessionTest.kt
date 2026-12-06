@@ -63,6 +63,28 @@ class DictationSessionTest {
         assertEquals(listOf("new"), commits)
     }
 
+    @Test fun discardingDropsLateResultsAndKeepsTheEditorReady() {
+        val cancelled = start()
+        session.discard(cancelled)
+        session.complete(cancelled, "discarded")
+        assertFalse(session.canCopy)
+        assertTrue(commits.isEmpty())
+
+        val next = session.start { commits.add(it) }!!
+        session.discard(cancelled)
+        session.complete(next, "next")
+        assertEquals(listOf("next"), commits)
+    }
+
+    @Test fun discardingAfterTargetLossNeverOffersCopy() {
+        val cancelled = start()
+        session.observe("editor B")
+        session.discard(cancelled)
+        session.complete(cancelled, "discarded")
+        assertFalse(session.canCopy)
+        assertTrue(commits.isEmpty())
+    }
+
     @Test fun failedClipboardWriteLeavesTranscriptAvailable() {
         val id = start()
         session.observe("editor B")

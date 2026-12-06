@@ -92,12 +92,13 @@ data class AudioRecognizerSettings(
 
 class ModelDoesNotExistException(val models: List<ModelLoader>) : Throwable()
 
-class AudioRecognizer(
+class AudioRecognizer @JvmOverloads constructor(
     private val context: Context,
     private val lifecycleScope: LifecycleCoroutineScope,
     modelManager: ModelManager,
     private val listener: AudioRecognizerListener,
-    private val settings: AudioRecognizerSettings
+    private val settings: AudioRecognizerSettings,
+    private val startSoundGuardMs: Long = 600L
 ) {
     @Volatile private var isRecording = false
     private var recorder: AudioRecord? = null
@@ -149,41 +150,33 @@ class AudioRecognizer(
         }
     }
 
-    private fun isBluetoothAvailable(): Boolean {
+    private fun setCommunicationDevice(preferBluetoothMic: Boolean): MicrophoneDeviceState {
+        var bluetoothAvailable = false
+        var activeDevice: AudioDeviceInfo? = null
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
                 val devices = audioManager.availableCommunicationDevices
-
-                return devices.firstOrNull {
-                    it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
-                } != null
-            }
-        } catch(_: Exception) {}
-
-        return false
-    }
-
-    private fun setCommunicationDevice(preferBluetoothMic: Boolean): Pair<Boolean, String> {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                val devices = audioManager.availableCommunicationDevices
-                val tgtDevice =
-                    devices.firstOrNull { preferBluetoothMic && it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO } ?:
-                    devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC } ?:
-                    devices.firstOrNull { it.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO  } ?:
-                    devices.first()
-
-                if (!audioManager.setCommunicationDevice(tgtDevice)) {
-                    audioManager.clearCommunicationDevice()
-                    return Pair(false, "")
-                } else {
-                    return Pair(tgtDevice.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO, tgtDevice.productName.toString())
+                val bluetooth = devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
+                bluetoothAvailable = bluetooth != null
+                val preferred = bluetooth?.takeIf { preferBluetoothMic }
+                    ?: devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC }
+                    ?: devices.firstOrNull { it.type != AudioDeviceInfo.TYPE_BLUETOOTH_SCO }
+                    ?: devices.firstOrNull()
+                if (preferred != null) {
+                    if (audioManager.setCommunicationDevice(preferred)) activeDevice = preferred
+                    else audioManager.clearCommunicationDevice()
                 }
             }
-        } catch(_: Exception) {}
-        return Pair(false, "")
+        } catch (_: Exception) { }
+
+        return MicrophoneDeviceState(
+            bluetoothAvailable = bluetoothAvailable,
+            bluetoothActive = activeDevice?.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            deviceName = activeDevice?.productName?.toString().orEmpty(),
+            bluetoothPreferredByUser = settings.recordingConfiguration.preferBluetoothMic,
+            setBluetooth = { listener.recordingStarted(createRecorderAndJob(it)) }
+        )
     }
 
     private fun clearCommunicationDevice() {
@@ -395,7 +388,7 @@ class AudioRecognizer(
 
             // Don't set hasTalked if the start sound may still be playing, otherwise on some
             // devices the rms just explodes and `hasTalked` is always true
-            val startSoundPassed = (SystemClock.elapsedRealtime() - recordingStartTime) > 600
+            val startSoundPassed = SystemClock.elapsedRealtime() - recordingStartTime >= startSoundGuardMs
             if (!startSoundPassed) {
                 numConsecutiveSpeech = 0
                 numConsecutiveNonSpeech = 0
@@ -462,7 +455,7 @@ class AudioRecognizer(
         isRecording = false
         recorder?.stop()
 
-        val bluetoothInfo = setCommunicationDevice(preferBluetoothMic)
+        val device = setCommunicationDevice(preferBluetoothMic)
 
         val task = {
             recorder?.release()
@@ -505,16 +498,7 @@ class AudioRecognizer(
             task()
         }
 
-
-        return MicrophoneDeviceState(
-            bluetoothAvailable = bluetoothInfo.first || isBluetoothAvailable(),
-            bluetoothActive = bluetoothInfo.first,
-            deviceName = bluetoothInfo.second,
-            bluetoothPreferredByUser = settings.recordingConfiguration.preferBluetoothMic,
-            setBluetooth = {
-                listener.recordingStarted(createRecorderAndJob(it))
-            }
-        )
+        return device
     }
 
     private fun startRecording() {

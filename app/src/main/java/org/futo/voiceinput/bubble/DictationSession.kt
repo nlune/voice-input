@@ -26,6 +26,12 @@ internal class DictationSession<T : Any> {
         return (++nextId).also { activeId = it }
     }
 
+    fun discard(id: Long) {
+        if (activeId != id) return
+        activeId = null
+        commit = null
+    }
+
     fun complete(id: Long, text: String) {
         if (activeId != id) return
         val original = commit

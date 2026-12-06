@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -36,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,6 +58,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -215,6 +218,7 @@ private fun PracticeCard(context: Context) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppearanceCard() {
+    val vibrate = useDataStore(BubbleAppearance.vibrateOnHoldSetting)
     val size = useDataStore(BubbleAppearance.sizeSetting)
     val storedTransparency = useDataStore(BubbleAppearance.transparencySetting)
     var transparency by remember(storedTransparency.value) { mutableStateOf(storedTransparency.value) }
@@ -256,6 +260,15 @@ private fun AppearanceCard() {
                     stateDescription = value
                 }
             )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().toggleable(
+                value = vibrate.value, role = Role.Switch, onValueChange = { vibrate.setValue(it) }
+            ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(stringResource(R.string.floating_microphone_vibrate), modifier = Modifier.weight(1f))
+            Switch(checked = vibrate.value, onCheckedChange = null)
         }
     }
 }
@@ -310,7 +323,7 @@ private fun BubblePreview(size: Int, transparency: Int) {
                     Icon(
                         painterResource(org.futo.voiceinput.shared.R.drawable.mic_2_),
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = Color(BubbleAppearance.glyphColorArgb),
                         modifier = Modifier.size((size / 2).dp)
                     )
                 }

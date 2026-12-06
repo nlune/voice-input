@@ -7,6 +7,9 @@ import android.graphics.Rect
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.VibratorManager
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -22,12 +25,13 @@ import org.futo.voiceinput.shared.types.toWhisperString
 import java.util.Locale
 import kotlin.math.roundToInt
 
-internal enum class BubblePhase { IDLE, LISTENING, PROCESSING }
+internal enum class BubblePhase { IDLE, STARTING, LISTENING, PROCESSING }
 
 @RequiresApi(33)
 internal class BubbleOverlay(
     private val context: Context,
     private val onMic: () -> Unit,
+    private val onCancel: () -> Unit,
     private val onCopy: () -> Unit,
     private val onLanguage: (Language?) -> Unit,
     initialPosition: BubblePosition? = null,
@@ -41,6 +45,7 @@ internal class BubbleOverlay(
     private var position = initialPosition
     private var dragOrigin: Point? = null
     private var pendingPosition: BubblePosition? = null
+    private var vibrateOnHold = true
     private val limits = Rect()
     private val defaultLocation = Point()
     private data class Controls(
@@ -48,6 +53,11 @@ internal class BubbleOverlay(
         val diameterPx: Int, val transparency: Int
     )
     private var controls: Controls? = null
+    private var recordingPill: RecordingPill? = null
+    fun updateMagnitude(magnitude: Float) {
+        recordingPill?.updateMagnitude(magnitude)
+    }
+
     private fun dp(value: Int) = (value * context.resources.displayMetrics.density).roundToInt()
 
     init {
@@ -57,6 +67,7 @@ internal class BubbleOverlay(
 
     private fun button(label: String, action: (() -> Unit)?) {
         buttons.addView(Button(context).apply {
+            isSoundEffectsEnabled = false
             text = label
             isAllCaps = false
             if (action == null) isEnabled = false else setOnClickListener { action() }
@@ -65,9 +76,16 @@ internal class BubbleOverlay(
 
     private fun updateControls(next: Controls) {
         if (next == controls) return
+        if (recordingPill != null && controls?.copy(phase = next.phase) == next &&
+            (next.phase == BubblePhase.STARTING || next.phase == BubblePhase.LISTENING)) {
+            controls = next
+            recordingPill?.setListening(next.phase == BubblePhase.LISTENING)
+            return
+        }
         dragOrigin = null
         pendingPosition = null
         controls = next
+        recordingPill = null
         buttons.removeAllViews()
         if (next.languages != null) {
             buttons.addView(TextView(context).apply {
@@ -91,7 +109,7 @@ internal class BubbleOverlay(
                 buttons.addView(MovableMicButton(context, ::beginMove, ::moveBy, ::finishMove).apply {
                     setImageResource(org.futo.voiceinput.shared.R.drawable.mic_2_)
                     scaleType = ImageView.ScaleType.FIT_CENTER
-                    setColorFilter(Color.WHITE)
+                    setColorFilter(BubbleAppearance.glyphColorArgb)
                     background = InsetDrawable(GradientDrawable().apply {
                         shape = GradientDrawable.OVAL
                         setColor(BubbleAppearance.colorArgb)
@@ -102,14 +120,29 @@ internal class BubbleOverlay(
                     setOnClickListener { onMic() }
                 }, LinearLayout.LayoutParams(touchSize, touchSize).apply { gravity = Gravity.END })
             }
-            BubblePhase.LISTENING -> button(context.getString(R.string.bubble_finish), onMic)
+            BubblePhase.STARTING, BubblePhase.LISTENING -> {
+                val anchor = position?.x ?: if (context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) 0f else 1f
+                val pill = RecordingPill(context, onCancel, onMic, anchor)
+                recordingPill = pill
+                pill.setListening(next.phase == BubblePhase.LISTENING)
+                buttons.addView(pill, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { gravity = Gravity.END })
+            }
             BubblePhase.PROCESSING -> button(context.getString(R.string.bubble_processing), null)
         }
         if (next.copy) button(context.getString(R.string.bubble_copy), onCopy)
     }
 
     private fun beginMove() {
-        dragOrigin = lastLayout?.let { Point(it.x, it.y) }
+        val layout = lastLayout ?: return
+        dragOrigin = Point(layout.x, layout.y)
+        if (vibrateOnHold) {
+            context.getSystemService(VibratorManager::class.java)?.defaultVibrator?.vibrate(
+                VibrationEffect.createOneShot(45L, 80),
+                VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ACCESSIBILITY)
+            )
+        }
     }
 
     private fun moveBy(dx: Float, dy: Float) {
@@ -154,10 +187,11 @@ internal class BubbleOverlay(
         appearance: BubbleAppearance = BubbleAppearance()
     ) {
         val diameter = minOf(dp(appearance.sizeDp), target.availableHeight)
+        vibrateOnHold = appearance.vibrateOnHold
         updateControls(Controls(phase, copy, languages, diameter, appearance.transparency))
         val keyboard = target.bounds
         content.measure(
-            View.MeasureSpec.makeMeasureSpec(minOf(keyboard.width(), target.usableScreen.width()) - dp(8), View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec((target.usableScreen.width() - dp(8)).coerceAtLeast(1), View.MeasureSpec.AT_MOST),
             View.MeasureSpec.makeMeasureSpec(target.availableHeight, View.MeasureSpec.AT_MOST)
         )
         val layout = WindowManager.LayoutParams(

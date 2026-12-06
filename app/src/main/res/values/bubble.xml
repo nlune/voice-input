@@ -3,7 +3,10 @@
     <string name="bubble_service_name">FUTO floating microphone</string>
     <string name="bubble_service_description">Shows a microphone above the keyboard and inserts on-device dictation into the focused text field when you tap it.</string>
     <string name="bubble_start">Start dictation</string>
-    <string name="bubble_finish">Listening · Tap to finish</string>
+    <string name="bubble_starting">Starting microphone</string>
+    <string name="bubble_listening">Recording</string>
+    <string name="bubble_cancel">Cancel dictation</string>
+    <string name="bubble_finish">Finish dictation</string>
     <string name="bubble_processing">Transcribing…</string>
     <string name="bubble_copy">Copy transcript</string>
     <string name="bubble_copy_error">Could not copy the transcript. Tap Copy transcript to try again.</string>

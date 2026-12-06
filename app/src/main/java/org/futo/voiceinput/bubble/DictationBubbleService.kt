@@ -24,9 +24,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.futo.voiceinput.CrashLoggingApplication
 import org.futo.voiceinput.R
 import org.futo.voiceinput.loadRecognizerSettings
@@ -34,6 +38,7 @@ import org.futo.voiceinput.settings.dataStore
 import org.futo.voiceinput.settings.DataStoreHelper
 import org.futo.voiceinput.shared.RecognizerViewSettings
 import org.futo.voiceinput.shared.types.Language
+import org.futo.voiceinput.shared.whisper.ModelManager
 
 @RequiresApi(33)
 class DictationBubbleService : AccessibilityService(), LifecycleOwner {
@@ -47,6 +52,9 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
     private var fieldResourceName: String? = null
     private var target: KeyboardTarget? = null
     private var recording: BubbleRecording? = null
+    private var preparing: Job? = null
+    private var modelManager: ModelManager? = null
+    private lateinit var warmup: Job
     private var phase = BubblePhase.IDLE
     private var choosingLanguage: RecognizerViewSettings? = null
     private var overlay: BubbleOverlay? = null
@@ -62,6 +70,16 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
     override fun onCreate() {
         super.onCreate()
         lifecycle.currentState = Lifecycle.State.STARTED
+        // Load JNI before the first tap. Audio and model weights still open only on request.
+        warmup = lifecycleScope.launch {
+            modelManager = withContext(Dispatchers.IO) {
+                try {
+                    CrashLoggingApplication.getModelManager(this@DictationBubbleService)
+                } catch (_: LinkageError) {
+                    null
+                }
+            }
+        }
         lifecycleScope.launch {
             dataStore.data.map { BubbleAppearance.from(it) }.distinctUntilChanged().collect {
                 appearance = it
@@ -80,7 +98,7 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
         val x = DataStoreHelper.getSettingOrNull(positionX)
         val y = DataStoreHelper.getSettingOrNull(positionY)
         val position = if (x != null && x in 0f..1f && y != null && y in 0f..1f) BubblePosition(x, y) else null
-        overlay = BubbleOverlay(this, ::tapMic, ::copyTranscript, ::chooseLanguage, position) { dropped ->
+        overlay = BubbleOverlay(this, ::tapMic, ::cancelRecording, ::copyTranscript, ::chooseLanguage, position) { dropped ->
             lifecycleScope.launch {
                 dataStore.edit {
                     it[positionX] = dropped.x
@@ -107,7 +125,7 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (!connected) return
-        if (event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED && recording != null) {
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED && (recording != null || phase == BubblePhase.STARTING)) {
             // The focused node may have changed back by the time we query the window.
             val original = target?.editor?.node
             if (original != null && event.windowId == original.windowId && event.source != original) {
@@ -128,7 +146,14 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
     }
 
     private fun observe(next: KeyboardTarget?) {
-        if (target?.editor != next?.editor) choosingLanguage = null
+        if (target?.editor != next?.editor) {
+            choosingLanguage = null
+            if (preparing != null) {
+                preparing?.cancel()
+                preparing = null
+                phase = BubblePhase.IDLE
+            }
+        }
         target = next
         val lost = session.observe(next?.editor)
         if (lost) recording?.finish()
@@ -151,29 +176,44 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
     }
 
     private fun tapMic() {
-        val previous = target?.editor
-        refresh()
-        if (previous == null || previous != target?.editor) return
         when (phase) {
-            BubblePhase.PROCESSING -> return
+            BubblePhase.IDLE -> target?.editor?.let(::prepareRecording)
             BubblePhase.LISTENING -> recording?.finish()
-            BubblePhase.IDLE -> {
-                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                    notifyUser(R.string.bubble_missing_mic)
-                    return
-                }
-                val settings = try {
-                    loadRecognizerSettings()
-                } catch (_: RuntimeException) {
-                    notifyUser(R.string.bubble_model_error)
-                    return
-                }
-                if (settings.shouldShowLanguageSelector && settings.decodingConfiguration.languages.isNotEmpty()) {
-                    choosingLanguage = settings
-                    render()
-                } else {
-                    startRecording(settings, null)
-                }
+            BubblePhase.STARTING, BubblePhase.PROCESSING -> return
+        }
+    }
+
+    private fun prepareRecording(editor: EditorTarget) {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            notifyUser(R.string.bubble_missing_mic)
+            return
+        }
+        phase = BubblePhase.STARTING
+        render()
+        preparing = lifecycleScope.launch {
+            val settings = try {
+                withContext(Dispatchers.IO) { loadRecognizerSettings() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: RuntimeException) {
+                preparing = null
+                phase = BubblePhase.IDLE
+                notifyUser(R.string.bubble_model_error)
+                render()
+                return@launch
+            }
+            warmup.join()
+            preparing = null
+            refresh()
+            if (target?.editor != editor) {
+                phase = BubblePhase.IDLE
+                render()
+            } else if (settings.shouldShowLanguageSelector && settings.decodingConfiguration.languages.isNotEmpty()) {
+                phase = BubblePhase.IDLE
+                choosingLanguage = settings
+                render()
+            } else {
+                startRecording(settings, null)
             }
         }
     }
@@ -186,14 +226,26 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
     }
 
     private fun startRecording(settings: RecognizerViewSettings, language: Language?) {
-        val previous = target?.editor
-        refresh()
-        if (previous == null || previous != target?.editor) return
-        val original = method?.currentInputConnection ?: return
-        val manager = CrashLoggingApplication.getModelManager(this) ?: return
+        val original = method?.currentInputConnection
+        val manager = modelManager
+        if (original == null || manager == null) {
+            if (manager == null) notifyUser(R.string.bubble_model_error)
+            phase = BubblePhase.IDLE
+            render()
+            return
+        }
         val id = session.start { original.commitText(it, 1, null) } ?: return
-        phase = BubblePhase.LISTENING
+        phase = BubblePhase.STARTING
         val next = BubbleRecording(id, manager,
+            onListening = {
+                if (recording?.id == id) {
+                    phase = BubblePhase.LISTENING
+                    render()
+                }
+            },
+            onMagnitude = { level ->
+                if (recording?.id == id && phase == BubblePhase.LISTENING) overlay?.updateMagnitude(level)
+            },
             onProcessing = {
                 if (recording?.id == id) {
                     phase = BubblePhase.PROCESSING
@@ -205,7 +257,6 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
         )
         recording = next
         next.start(this, lifecycleScope, settings, language)
-        render()
     }
 
     private fun finishRecording(id: Long, text: String, error: Int?) {
@@ -220,6 +271,18 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
         session.complete(id, text)
         if (error != null) notifyUser(error)
         else if (text.isBlank()) notifyUser(R.string.bubble_empty)
+        render()
+    }
+
+    private fun cancelRecording() {
+        preparing?.cancel()
+        preparing = null
+        recording?.let { current ->
+            recording = null
+            session.discard(current.id)
+            current.close()
+        }
+        phase = BubblePhase.IDLE
         render()
     }
 
@@ -243,6 +306,8 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
     }
 
     private fun clearRecording() {
+        preparing?.cancel()
+        preparing = null
         session.clear()
         recording?.close()
         recording = null

@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
+import org.futo.voiceinput.shared.ggml.InferenceFailedException
 import org.futo.voiceinput.shared.ggml.InferenceCancelledException
 import org.futo.voiceinput.shared.types.AudioRecognizerListener
 import org.futo.voiceinput.shared.types.InferenceState
@@ -226,9 +227,9 @@ class AudioRecognizer(
         releaseMicrophone()
         audioChannel.cancel()
 
-        modelJob?.takeIf { it.isActive }?.let {
+        modelJob?.let {
             it.cancel()
-            modelRunner.cancelAll()
+            modelRunner.cancel()
         }
         modelJob = null
     }
@@ -555,6 +556,9 @@ class AudioRecognizer(
             } catch (_: InferenceCancelledException) {
                 reset()
                 listener.cancelled()
+            } catch (_: InferenceFailedException) {
+                reset()
+                listener.inferenceFailed()
             } catch (_: Exception) {
                 reset()
                 listener.modelLoadingFailed()

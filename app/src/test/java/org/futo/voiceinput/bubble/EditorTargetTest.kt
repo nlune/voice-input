@@ -13,6 +13,11 @@ class EditorTargetTest {
         assertTrue(allowsDictation(text, InputType.TYPE_NULL, false))
     }
 
+    @Test fun insufficientSpaceInvalidatesTarget() {
+        assertNull(availableBubbleHeight(keyboardTop = 67, topInset = 12, density = 1f))
+        assertEquals(48, availableBubbleHeight(keyboardTop = 68, topInset = 12, density = 1f))
+    }
+
     @Test fun excludesEveryPasswordVariationFromEitherSource() {
         for (type in listOf(
             text or InputType.TYPE_TEXT_VARIATION_PASSWORD,

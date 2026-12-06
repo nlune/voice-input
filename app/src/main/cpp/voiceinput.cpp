@@ -1,3 +1,4 @@
+#include <atomic>
 #include <string>
 #include <vector>
 #include <map>
@@ -54,9 +55,9 @@ struct WhisperModelState {
     JNIEnv *env = nullptr;
     struct transcribe_session *session = nullptr;
 
-    volatile int cancel_flag = 0;
-    jobject partial_result_instance;
-    jmethodID partial_result_method;
+    std::atomic<bool> cancelled{false};
+    jobject partial_result_instance = nullptr;
+    jmethodID partial_result_method = nullptr;
 
     size_t ticker = 0;
     size_t last_partial_emit = 0;
@@ -75,7 +76,7 @@ void log_callback(transcribe_log_level level, const char *msg, void *userdata) {
 
 bool abort_callback(void* userdata) {
     auto *state = reinterpret_cast<WhisperModelState *>(userdata);
-    if(state->cancel_flag) {
+    if(state->cancelled.load(std::memory_order_relaxed)) {
         return true;
     }
 
@@ -101,7 +102,6 @@ static jlong WhisperGGML_open(JNIEnv *env, jclass clazz, jstring model_dir) {
     std::string model_dir_str = jstring2string(env, model_dir);
 
     auto *state = new WhisperModelState();
-    memset(state, 0, sizeof(WhisperModelState));
 
     AKLOGE("[whisper] WhisperGGML_open from %s", model_dir_str.c_str());
     struct transcribe_model_load_params mlparams;
@@ -174,7 +174,6 @@ static std::string languageArrayToMergedString(JNIEnv *env, jobjectArray languag
 
 static jstring WhisperGGML_infer(JNIEnv *env, jobject instance, jlong handle, jfloatArray samples_array, jstring prompt, jobjectArray languages, jobjectArray bail_languages) {
     auto *state = reinterpret_cast<WhisperModelState *>(handle);
-    state->cancel_flag = 0;
 
     struct transcribe_capabilities capabilities;
     transcribe_capabilities_init(&capabilities);
@@ -288,7 +287,6 @@ static jstring WhisperGGML_infer(JNIEnv *env, jobject instance, jlong handle, jf
 
 static jboolean WhisperGGML_startStream(JNIEnv *env, jobject instance, jlong handle, jstring prompt, jobjectArray languages, jobjectArray bail_languages, jint tier) {
     auto *state = reinterpret_cast<WhisperModelState *>(handle);
-    state->cancel_flag = 0;
 
     struct transcribe_capabilities capabilities;
     transcribe_capabilities_init(&capabilities);
@@ -404,7 +402,6 @@ static jboolean WhisperGGML_startStream(JNIEnv *env, jobject instance, jlong han
 
 static jboolean WhisperGGML_feedStream(JNIEnv *env, jobject instance, jlong handle, jfloatArray samples_array) {
     auto *state = reinterpret_cast<WhisperModelState *>(handle);
-    state->cancel_flag = 0;
 
     state->env = env;
     state->partial_result_instance = instance;
@@ -481,7 +478,6 @@ static jboolean WhisperGGML_feedStream(JNIEnv *env, jobject instance, jlong hand
 
 static jstring WhisperGGML_stopStream(JNIEnv *env, jobject instance, jlong handle, jboolean finalize) {
     auto *state = reinterpret_cast<WhisperModelState *>(handle);
-    state->cancel_flag = 0;
     state->env = env;
 
     if(!finalize) {
@@ -518,9 +514,9 @@ static void WhisperGGML_close(JNIEnv *env, jclass clazz, jlong handle) {
     delete state;
 }
 
-static void WhisperGGML_cancel(JNIEnv *env, jclass clazz, jlong handle) {
+static void WhisperGGML_setCancellation(JNIEnv *env, jclass clazz, jlong handle, jboolean cancelled) {
     auto *state = reinterpret_cast<WhisperModelState *>(handle);
-    state->cancel_flag = 1;
+    state->cancelled.store(cancelled == JNI_TRUE, std::memory_order_relaxed);
 }
 
 static const JNINativeMethod sMethods[] = {
@@ -550,9 +546,9 @@ static const JNINativeMethod sMethods[] = {
                 reinterpret_cast<void *>(WhisperGGML_stopStream)
         },
         {
-                const_cast<char *>("cancelNative"),
-                const_cast<char *>("(J)V"),
-                reinterpret_cast<void *>(WhisperGGML_cancel)
+                const_cast<char *>("setCancellationNative"),
+                const_cast<char *>("(JZ)V"),
+                reinterpret_cast<void *>(WhisperGGML_setCancellation)
         },
         {
                 const_cast<char *>("closeNative"),

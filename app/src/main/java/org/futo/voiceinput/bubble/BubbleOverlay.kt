@@ -3,14 +3,13 @@ package org.futo.voiceinput.bubble
 import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
-import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -73,6 +72,7 @@ internal class BubbleOverlay(
         when (next.phase) {
             BubblePhase.IDLE -> buttons.addView(ImageButton(context).apply {
                 setImageResource(org.futo.voiceinput.shared.R.drawable.mic_2_)
+                scaleType = ImageView.ScaleType.FIT_CENTER
                 setColorFilter(Color.WHITE)
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
@@ -89,18 +89,12 @@ internal class BubbleOverlay(
         if (next.copy) button(context.getString(R.string.bubble_copy), onCopy)
     }
 
-    fun show(keyboard: Rect, phase: BubblePhase, copy: Boolean, languages: Set<Language>?) {
+    fun show(target: KeyboardTarget, phase: BubblePhase, copy: Boolean, languages: Set<Language>?) {
         updateControls(Controls(phase, copy, languages))
-        val topInset = wm.maximumWindowMetrics.windowInsets
-            .getInsetsIgnoringVisibility(WindowInsets.Type.statusBars() or WindowInsets.Type.displayCutout()).top
-        val available = keyboard.top - topInset - dp(8)
-        if (available < dp(48)) {
-            hide()
-            return
-        }
+        val keyboard = target.bounds
         content.measure(
             View.MeasureSpec.makeMeasureSpec(keyboard.width() - dp(8), View.MeasureSpec.AT_MOST),
-            View.MeasureSpec.makeMeasureSpec(available, View.MeasureSpec.AT_MOST)
+            View.MeasureSpec.makeMeasureSpec(target.availableHeight, View.MeasureSpec.AT_MOST)
         )
         val layout = WindowManager.LayoutParams(
             content.measuredWidth, content.measuredHeight,
@@ -127,7 +121,7 @@ internal class BubbleOverlay(
     }
 
     fun hide() {
-        if (shown) wm.removeViewImmediate(content)
+        if (shown && content.isAttachedToWindow) wm.removeViewImmediate(content)
         shown = false
         lastLayout = null
     }

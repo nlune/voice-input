@@ -51,7 +51,8 @@ internal class DictationSession<T : Any> {
         } catch (_: SecurityException) {
             return false
         }
-        pending = null
+        // Android can silently reject a clipboard write. Keep explicit re-copy
+        // available until the next recording or service shutdown.
         return true
     }
 

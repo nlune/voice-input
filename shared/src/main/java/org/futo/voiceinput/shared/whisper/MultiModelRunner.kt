@@ -158,7 +158,7 @@ class MultiModelRunner(
         runConfiguration: MultiModelRunConfiguration,
         decodingConfiguration: DecodingConfiguration,
         callback: ModelInferenceCallback
-    ): String = coroutineScope {
+    ): String = modelManager.inference.run(this) {
         callback.updateStatus(InferenceState.LoadingModel)
         val primaryModel = modelManager.obtainModel(runConfiguration.primaryModel)
 
@@ -203,10 +203,10 @@ class MultiModelRunner(
             )
         }
 
-        return@coroutineScope glossary.processResult(result)
+        glossary.processResult(result)
     }
 
-    fun cancelAll() {
-        modelManager.cancelAll()
+    fun cancel() {
+        modelManager.inference.cancel(this)
     }
 }

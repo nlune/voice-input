@@ -425,6 +425,7 @@ class VoiceInputMethodService : InputMethodService(), LifecycleOwner, ViewModelS
     override fun onEvaluateFullscreenMode(): Boolean = false
 
     override fun onDestroy() {
+        recognizer?.reset()
         super.onDestroy()
 
         println("Destroy")

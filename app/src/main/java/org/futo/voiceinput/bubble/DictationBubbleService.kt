@@ -35,6 +35,7 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
     private var generation = 0L
     private var method: InputMethod? = null
     private var info: EditorInfo? = null
+    private var fieldResourceName: String? = null
     private var target: KeyboardTarget? = null
     private var recording: BubbleRecording? = null
     private var phase = BubblePhase.IDLE
@@ -69,6 +70,7 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
             override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
                 generation++
                 info = attribute
+                fieldResourceName = editorResourceName(attribute)
                 refresh()
             }
             override fun onFinishInput() {
@@ -96,7 +98,7 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
     }
 
     private fun refresh() {
-        if (connected) observe(keyboardTarget(generation, info, method))
+        if (connected) observe(keyboardTarget(generation, info, fieldResourceName, method))
     }
 
     private fun observe(next: KeyboardTarget?) {
@@ -113,9 +115,11 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
             overlay?.hide()
         } else {
             try {
-                overlay?.show(current.bounds, phase, session.canCopy, choosingLanguage?.decodingConfiguration?.languages)
+                overlay?.show(current, phase, session.canCopy, choosingLanguage?.decodingConfiguration?.languages)
             } catch (_: WindowManager.BadTokenException) {
-                shutdown()
+                // A window token can disappear during a display transition. Drop
+                // this target; the next window/input event can attach the overlay.
+                observe(null)
             }
         }
     }

@@ -10,6 +10,7 @@
     <string name="bubble_language">Choose a dictation language</string>
     <string name="bubble_missing_mic">Allow microphone access in FUTO Voice Input settings.</string>
     <string name="bubble_mic_error">Microphone unavailable. Check microphone access and try again.</string>
+    <string name="bubble_inference_error">Could not transcribe this recording. Try again.</string>
     <string name="bubble_model_error">Check your model in FUTO Voice Input settings and try again.</string>
     <string name="bubble_busy">FUTO Voice Input is already in use.</string>
     <string name="bubble_empty">No speech recognized.</string>

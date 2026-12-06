@@ -55,6 +55,7 @@ internal class BubbleRecording(
     override fun finished(result: String) = onResult(result)
     override fun processing() = onProcessing()
     override fun cancelled() = captureFailed()
+    override fun inferenceFailed() = onError(R.string.bubble_inference_error)
     override fun modelLoadingFailed() = onError(R.string.bubble_model_error)
     override fun needPermission(onResult: (Boolean) -> Unit) = onError(R.string.bubble_missing_mic)
     override fun captureFailed() = onError(R.string.bubble_mic_error)

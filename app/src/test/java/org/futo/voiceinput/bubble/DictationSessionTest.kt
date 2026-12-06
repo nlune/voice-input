@@ -27,7 +27,7 @@ class DictationSessionTest {
         session.complete(id, "hello")
         assertTrue(commits.isEmpty())
         assertTrue(session.copyTo { assertEquals("hello", it) })
-        assertFalse(session.copyTo { fail("Unexpected clipboard write") })
+        assertTrue(session.copyTo { assertEquals("hello", it) })
     }
 
     @Test fun restartInvalidatesEvenWhenFieldLooksIdentical() {
@@ -70,7 +70,7 @@ class DictationSessionTest {
         assertFalse(session.copyTo { throw SecurityException() })
         assertTrue(session.canCopy)
         assertTrue(session.copyTo { assertEquals("hello", it) })
-        assertFalse(session.canCopy)
+        assertTrue(session.canCopy)
     }
 
     @Test fun shutdownDiscardsPendingAndLateResults() {

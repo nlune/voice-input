@@ -121,7 +121,7 @@ Some prebuilt binaries are included in the `libs` directory to make the build fa
 The `floatingMic` flavor uses the permanent package ID `io.github.nlune.floatingvoiceinput`. Increment its `versionCode` and update its `versionName` in `app/build.gradle` for each release. Build the ARM64 release from a checkout with submodules initialized:
 
 ```sh
-./gradlew :app:assembleFloatingMicRelease -Pandroid.injected.build.abi=arm64-v8a
+./gradlew :app:assembleFloatingMicRelease
 ```
 
 Sign the unsigned APK with Android Build Tools’ `apksigner sign` and the existing Floating Voice Input release key, then run `apksigner verify --verbose --print-certs` on the signed file. Publish the APK and its SHA-256 checksum in a GitHub Release tagged to that source commit. Android requires the same signing identity for subsequent updates. Keep a recoverable, encrypted backup of the keystore and its password.

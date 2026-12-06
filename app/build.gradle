@@ -159,6 +159,7 @@ android {
         floatingMic {
             dimension "version"
             applicationId "io.github.nlune.floatingvoiceinput"
+            ndk { abiFilters "arm64-v8a" }
             versionName "1.0.0"
             versionCode 1
             if (forkSigner != null) signingConfig forkSigner

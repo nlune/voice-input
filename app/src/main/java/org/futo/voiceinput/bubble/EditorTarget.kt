@@ -60,8 +60,7 @@ internal fun allowsDictation(editorType: Int, nodeType: Int, nodePassword: Boole
     return knownEditor && !nodePassword && !isPassword(editorType) && !isPassword(nodeType)
 }
 
-private fun focusedEditor(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-    val focus = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return null
+private fun focusedEditor(focus: AccessibilityNodeInfo): AccessibilityNodeInfo? {
     if (focus.isFocused && focus.isEditable) return focus
     if (focus.className != "android.webkit.WebView") return null
 
@@ -112,8 +111,11 @@ internal fun AccessibilityService.keyboardTarget(
     val keyboard = windows.singleOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
         ?: return null
     if (app.displayId != Display.DEFAULT_DISPLAY || keyboard.displayId != app.displayId) return null
-    val root = app.root ?: return null
-    val node = focusedEditor(root) ?: return null
+    // Ask for input focus directly. Fetching the app root first also requests
+    // unrelated descendants while the app is laying out its keyboard.
+    val focus = findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.windowId == app.id }
+        ?: app.getRoot(0)?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return null
+    val node = focusedEditor(focus) ?: return null
     if (node.windowId != app.id || node.packageName?.toString() != info.packageName ||
         !node.isEnabled || !node.isVisibleToUser || !node.isFocused || !node.isEditable ||
         !allowsDictation(info.inputType, node.inputType, node.isPassword)) return null
@@ -124,7 +126,7 @@ internal fun AccessibilityService.keyboardTarget(
     if (editorResourceName != null && viewId?.contains(":id/") == true && editorResourceName != viewId) return null
 
     // Avoid offering a second microphone over FUTO's own voice IME.
-    val keyboardPackage = keyboard.root?.packageName ?: return null
+    val keyboardPackage = keyboard.getRoot(0)?.packageName ?: return null
     if (keyboardPackage.toString() == packageName) return null
     val region = Region().also(keyboard::getRegionInScreen)
     val bounds = region.bounds

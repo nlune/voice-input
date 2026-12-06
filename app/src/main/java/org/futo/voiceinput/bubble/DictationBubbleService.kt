@@ -160,8 +160,8 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
         // The input connection, focused node and docked IME bounds can become
         // available on different frames, without another accessibility event.
         visibilityRetry = lifecycleScope.launch {
-            for (waitMs in listOf(32L, 64L, 128L, 256L, 512L)) {
-                delay(waitMs)
+            repeat(16) {
+                delay(64L)
                 refresh()
             }
         }

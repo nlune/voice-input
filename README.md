@@ -36,7 +36,7 @@ Open a text field with your keyboard docked, tap the microphone, and start speak
 
 If you denied microphone permission, tap **Grant Microphone** to try again. When Android stops offering the prompt, use **Open app settings** and choose **Permissions → Microphone**. FUTO needs microphone permission for all dictation modes. If you prefer to keep accessibility access off, use FUTO through a compatible keyboard or an app that uses Android's speech intent. On Android 13 and later, **Keyboard integration** in FUTO Voice Input opens the setup for compatible keyboards. Earlier Android versions use the original setup.
 
-The bubble requires a docked on-screen keyboard on the primary display and a text field that Android can identify. It stays hidden in password fields and on the lock screen. When the keyboard opens or an app briefly stops reporting the focused field, the service checks immediately and retries for about a second. Some custom editors may never show the bubble. If you switch fields before dictation finishes, FUTO can offer **Copy transcript** when you return to an eligible field.
+The bubble requires a docked on-screen keyboard on the primary display and a text field that Android can identify. It stays hidden in password fields and on the lock screen. When the keyboard opens or an app briefly stops reporting the focused field, the service checks immediately, then rechecks at short intervals for about a second so the microphone can appear as soon as the field is identifiable. Some custom editors may never show the bubble. If you switch fields before dictation finishes, FUTO can offer **Copy transcript** when you return to an eligible field.
 
 ## API support
 

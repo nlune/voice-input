@@ -1,3 +1,7 @@
+# Floating Voice Input 1.0.2
+
+* Show the floating microphone sooner by checking the focused field directly and shortening the wait between retries.
+
 # Floating Voice Input 1.0.1
 
 * The floating microphone now checks again when a docked keyboard opens or an app briefly loses track of the focused field. This helps the icon appear without another tap.

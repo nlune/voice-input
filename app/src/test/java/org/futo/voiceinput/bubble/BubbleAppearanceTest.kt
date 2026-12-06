@@ -9,6 +9,14 @@ class BubbleAppearanceTest {
         assertEquals(BubbleAppearance(48, 0), BubbleAppearance.from(preferencesOf()))
     }
 
+    @Test fun colorPreferenceRestoresPinkAndDefaultsToBlue() {
+        fun read(key: String) = BubbleAppearance.from(preferencesOf(BubbleAppearance.colorSetting.key to key)).color
+        assertEquals(BubbleColor.DUSTY_PINK, read("dusty_pink"))
+        assertEquals(BubbleColor.BABY_BLUE, read("baby_blue"))
+        assertEquals(BubbleColor.BABY_BLUE, read("unknown"))
+        assertEquals(BubbleColor.BABY_BLUE, BubbleAppearance.from(preferencesOf()).color)
+    }
+
     @Test fun storedChoicesControlDiameterAndOpacity() {
         val appearance = BubbleAppearance.from(preferencesOf(
             BubbleAppearance.sizeSetting.key to 40,

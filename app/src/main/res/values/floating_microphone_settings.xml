@@ -25,4 +25,7 @@
     <string name="keyboard_integration_summary">Set up the voice input button in a compatible keyboard</string>
     <string name="keyboard_integration_ready">FUTO Voice Input is enabled. Use the voice input button in a compatible keyboard.</string>
     <string name="floating_microphone_vibrate">Vibrate when ready to drag</string>
+    <string name="floating_microphone_color">Bubble color</string>
+    <string name="floating_microphone_baby_blue">Baby blue</string>
+    <string name="floating_microphone_dusty_pink">Dusty pink</string>
 </resources>

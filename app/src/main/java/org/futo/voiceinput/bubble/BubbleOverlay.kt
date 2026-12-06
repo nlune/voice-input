@@ -50,7 +50,7 @@ internal class BubbleOverlay(
     private val defaultLocation = Point()
     private data class Controls(
         val phase: BubblePhase, val copy: Boolean, val languages: Set<Language>?,
-        val diameterPx: Int, val transparency: Int
+        val diameterPx: Int, val transparency: Int, val color: BubbleColor
     )
     private var controls: Controls? = null
     private var recordingPill: RecordingPill? = null
@@ -109,10 +109,10 @@ internal class BubbleOverlay(
                 buttons.addView(MovableMicButton(context, ::beginMove, ::moveBy, ::finishMove).apply {
                     setImageResource(org.futo.voiceinput.shared.R.drawable.mic_2_)
                     scaleType = ImageView.ScaleType.FIT_CENTER
-                    setColorFilter(BubbleAppearance.glyphColorArgb)
+                    setColorFilter(next.color.ink)
                     background = InsetDrawable(GradientDrawable().apply {
                         shape = GradientDrawable.OVAL
-                        setColor(BubbleAppearance.colorArgb)
+                        setColor(next.color.background)
                     }, inset)
                     alpha = BubbleAppearance.opacity(next.transparency)
                     setPadding(glyphPadding, glyphPadding, glyphPadding, glyphPadding)
@@ -122,7 +122,7 @@ internal class BubbleOverlay(
             }
             BubblePhase.STARTING, BubblePhase.LISTENING -> {
                 val anchor = position?.x ?: if (context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) 0f else 1f
-                val pill = RecordingPill(context, onCancel, onMic, anchor)
+                val pill = RecordingPill(context, onCancel, onMic, anchor, next.color)
                 recordingPill = pill
                 pill.setListening(next.phase == BubblePhase.LISTENING)
                 buttons.addView(pill, LinearLayout.LayoutParams(
@@ -188,7 +188,7 @@ internal class BubbleOverlay(
     ) {
         val diameter = minOf(dp(appearance.sizeDp), target.availableHeight)
         vibrateOnHold = appearance.vibrateOnHold
-        updateControls(Controls(phase, copy, languages, diameter, appearance.transparency))
+        updateControls(Controls(phase, copy, languages, diameter, appearance.transparency, appearance.color))
         val keyboard = target.bounds
         content.measure(
             View.MeasureSpec.makeMeasureSpec((target.usableScreen.width() - dp(8)).coerceAtLeast(1), View.MeasureSpec.AT_MOST),

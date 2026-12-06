@@ -22,11 +22,12 @@ internal class RecordingPill(
     context: Context,
     onCancel: () -> Unit,
     onFinish: () -> Unit,
-    private val anchor: Float
+    private val anchor: Float,
+    private val palette: BubbleColor
 ) : LinearLayout(context) {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()
 
-    private val meter = LevelMeter(context)
+    private val meter = LevelMeter(context, palette.ink)
     private val finish = action(R.drawable.bubble_check, R.string.bubble_finish, onFinish)
     private val revealClip = Path()
     private var expansion = 1f
@@ -38,7 +39,7 @@ internal class RecordingPill(
         gravity = Gravity.CENTER
         background = GradientDrawable().apply {
             cornerRadius = dp(28).toFloat()
-            setColor(BubbleAppearance.colorArgb)
+            setColor(palette.background)
         }
         clipToOutline = true
         addView(action(R.drawable.bubble_cross, R.string.bubble_cancel, onCancel), LayoutParams(dp(48), dp(48)))
@@ -76,9 +77,9 @@ internal class RecordingPill(
 
     private fun action(icon: Int, label: Int, callback: () -> Unit) = ImageButton(context).apply {
         isSoundEffectsEnabled = false
-        background = RippleDrawable(ColorStateList.valueOf(0x24492338), null, null)
+        background = RippleDrawable(ColorStateList.valueOf(androidx.core.graphics.ColorUtils.setAlphaComponent(palette.ink, 36)), null, null)
         setImageResource(icon)
-        setColorFilter(BubbleAppearance.glyphColorArgb)
+        setColorFilter(palette.ink)
         contentDescription = context.getString(label)
         setOnClickListener { callback() }
     }
@@ -100,10 +101,10 @@ internal class RecordingPill(
         super.onDetachedFromWindow()
     }
 
-    private class LevelMeter(context: Context) : View(context) {
+    private class LevelMeter(context: Context, inkColor: Int) : View(context) {
         var listening = false
         private val levels = FloatArray(3)
-        private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = BubbleAppearance.glyphColorArgb }
+        private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = inkColor }
 
         fun updateMagnitude(magnitude: Float) {
             if (!listening) return

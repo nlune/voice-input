@@ -70,6 +70,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.navigation.NavHostController
 import org.futo.voiceinput.R
 import org.futo.voiceinput.Status
+import org.futo.voiceinput.bubble.BubbleColor
 import org.futo.voiceinput.bubble.BubbleAppearance
 import org.futo.voiceinput.bubble.DictationBubbleService
 import org.futo.voiceinput.settings.ScreenTitle
@@ -219,12 +220,31 @@ private fun PracticeCard(context: Context) {
 @Composable
 private fun AppearanceCard() {
     val vibrate = useDataStore(BubbleAppearance.vibrateOnHoldSetting)
+    val storedColor = useDataStore(BubbleAppearance.colorSetting)
+    val color = BubbleColor.fromKey(storedColor.value)
     val size = useDataStore(BubbleAppearance.sizeSetting)
     val storedTransparency = useDataStore(BubbleAppearance.transparencySetting)
     var transparency by remember(storedTransparency.value) { mutableStateOf(storedTransparency.value) }
 
     FloatingMicrophoneCard(title = stringResource(R.string.floating_microphone_appearance)) {
-        BubblePreview(size.value, transparency)
+        BubblePreview(size.value, transparency, color)
+        Column {
+            Text(stringResource(R.string.floating_microphone_color), style = Typography.Body.Medium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BubbleColor.entries.forEach { option ->
+                    val label = when (option) {
+                        BubbleColor.BABY_BLUE -> R.string.floating_microphone_baby_blue
+                        BubbleColor.DUSTY_PINK -> R.string.floating_microphone_dusty_pink
+                    }
+                    FilterChip(
+                        selected = color == option,
+                        onClick = { storedColor.setValue(option.key) },
+                        leadingIcon = { Box(Modifier.size(16.dp).background(Color(option.background), CircleShape)) },
+                        label = { Text(stringResource(label)) }
+                    )
+                }
+            }
+        }
         Column {
             Text(stringResource(R.string.floating_microphone_size), style = Typography.Body.Medium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -299,7 +319,7 @@ private fun FloatingMicrophoneCard(
 }
 
 @Composable
-private fun BubblePreview(size: Int, transparency: Int) {
+private fun BubblePreview(size: Int, transparency: Int, color: BubbleColor) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))) {
         Box(
@@ -317,13 +337,13 @@ private fun BubblePreview(size: Int, transparency: Int) {
                 Box(
                     Modifier.align(Alignment.Center).size(size.dp)
                         .alpha(BubbleAppearance.opacity(transparency))
-                        .background(Color(BubbleAppearance.colorArgb), CircleShape),
+                        .background(Color(color.background), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         painterResource(org.futo.voiceinput.shared.R.drawable.mic_2_),
                         contentDescription = null,
-                        tint = Color(BubbleAppearance.glyphColorArgb),
+                        tint = Color(color.ink),
                         modifier = Modifier.size((size / 2).dp)
                     )
                 }

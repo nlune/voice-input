@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.lifecycle.LifecycleCoroutineScope
 import org.futo.voiceinput.R
 import org.futo.voiceinput.shared.AudioRecognizer
-import org.futo.voiceinput.shared.ModelDoesNotExistException
 import org.futo.voiceinput.shared.RecognizerViewSettings
 import org.futo.voiceinput.shared.forLanguage
 import org.futo.voiceinput.shared.types.AudioRecognizerListener
@@ -34,8 +33,6 @@ internal class BubbleRecording(
             recognizer = AudioRecognizer(context, scope, manager, this, settings.forLanguage(language),
                 startSoundGuardMs = 0)
             recognizer?.start()
-        } catch (_: ModelDoesNotExistException) {
-            modelLoadingFailed()
         } catch (_: RuntimeException) {
             captureFailed()
         }

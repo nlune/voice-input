@@ -24,6 +24,8 @@ Tap × to discard the recording or ✓ to insert the transcript into the focused
 
 On Android 13 and later, open **Floating Voice Input → Floating microphone**. The setup page guides you through granting microphone permission and enabling **FUTO floating microphone** in Android accessibility settings. Once both are enabled, tap the practice field to open your current keyboard and try dictation.
 
+In **Model**, each model shows its file size. Select one to see its installation controls. Tap **Install** to download it and watch progress beneath its name, or tap **Cancel** to discard the partial download. Downloaded models have a **Remove** button and can be installed again. The English model included with the app is always available. Dictating with a missing model also opens its install controls.
+
 Under **Appearance**, choose **Baby blue** (default) or **Dusty pink** for the microphone and recording controls. Choose a small (40 dp), standard (48 dp), or large (56 dp) microphone and adjust transparency from 0% to 70%. The preview updates as you adjust it. Changes are saved on this device and apply to the idle microphone above the keyboard. After five seconds of inactivity, the microphone shrinks. Its touch area stays the same size. Recording and recovery controls stay fully visible.
 
 To move the microphone, press and hold the idle bubble, drag it to a spot on the screen, and release. A short vibration tells you when you can start dragging. You can turn it off under **Floating microphone → Appearance → Vibrate when ready to drag**. FUTO remembers where you dropped it. A quick tap still starts dictation.

@@ -1,3 +1,9 @@
+# Floating Voice Input 1.1.0
+
+* See each speech model’s file size before selecting it. The default English model is marked **Built-in**.
+* Install, cancel, retry, update, and remove downloaded models directly from the model list. Downloads show progress and discard partial files on cancellation.
+* Open the install controls when dictation needs a missing model.
+
 # Floating Voice Input 1.0.2
 
 * Show the floating microphone sooner by checking the focused field directly and shortening the wait between retries.

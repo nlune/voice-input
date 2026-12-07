@@ -1,5 +1,6 @@
 package org.futo.voiceinput.settings.pages
 
+import android.text.format.Formatter
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,9 +46,11 @@ import org.futo.voiceinput.settings.useDataStore
 import org.futo.voiceinput.settings.useInvertedDataStore
 import org.futo.voiceinput.shared.ALL_MODELS
 import org.futo.voiceinput.shared.types.Language
+import org.futo.voiceinput.shared.types.ModelDownloadable
 import org.futo.voiceinput.shared.types.ModelLoader
 import org.futo.voiceinput.shared.types.getLanguageFromWhisperString
 import org.futo.voiceinput.shared.types.toWhisperString
+import org.futo.voiceinput.downloader.ModelControls
 import org.futo.voiceinput.theme.Typography
 
 @Composable
@@ -96,7 +99,6 @@ fun ModelsScreen(
     navController: NavHostController = rememberNavController()
 ) {
     val context = LocalContext.current
-
     val (languages, _) = useDataStore(LANGUAGE_TOGGLES)
     val (modelsRaw, setModels) = useDataStore(MODEL_OPTIONS)
 
@@ -146,13 +148,22 @@ fun ModelsScreen(
             list.forEach {
                 SettingItem(
                     title = stringResource(it?.name ?: R.string.model_disabled_use_multilingual),
-                    subtitle = if(it != null && curr == it && !it.caps.supportsPersonalDict && personalDict.value.isNotBlank()) stringResource(R.string.no_personal_dict_subtitle) else null,
+                    subtitle = it?.let { model ->
+                        val size = Formatter.formatShortFileSize(context, model.fileSizeBytes)
+                        val label = if (model is ModelDownloadable) size else stringResource(R.string.model_builtin_size, size)
+                        if (curr == model && !model.caps.supportsPersonalDict && personalDict.value.isNotBlank())
+                            label + "\n" + stringResource(R.string.no_personal_dict_subtitle)
+                        else label
+                    },
                     onClick = {
                         set(it)
                     },
                     disabled = false,
                     icon = { RadioButton(selected = curr == it, onClick = { set(it)  }) }
                 ) { }
+                if (curr == it && it is ModelDownloadable) {
+                    ModelControls(it, Modifier.fillMaxWidth().padding(start = 32.dp, end = 24.dp, bottom = 16.dp))
+                }
             }
         }
 

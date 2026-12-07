@@ -22,7 +22,6 @@ fun ConditionalUpdate() {
 
     val context = LocalContext.current
 
-    // App update is prioritized over model update because it's more important
     if(lastUpdateResult != null && lastUpdateResult.isNewer()) {
         NavigationItem(
             title = stringResource(R.string.update_available),
@@ -32,7 +31,5 @@ fun ConditionalUpdate() {
                 context.openURI(lastUpdateResult.apkUrl)
             }
         )
-    } else {
-        ConditionalModelUpdate()
     }
 }

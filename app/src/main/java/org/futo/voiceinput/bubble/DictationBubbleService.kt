@@ -37,9 +37,11 @@ import org.futo.voiceinput.R
 import org.futo.voiceinput.loadRecognizerSettings
 import org.futo.voiceinput.settings.dataStore
 import org.futo.voiceinput.settings.DataStoreHelper
+import org.futo.voiceinput.shared.ModelDoesNotExistException
 import org.futo.voiceinput.shared.RecognizerViewSettings
 import org.futo.voiceinput.shared.types.Language
 import org.futo.voiceinput.shared.whisper.ModelManager
+import org.futo.voiceinput.startModelDownloadActivity
 
 @RequiresApi(33)
 class DictationBubbleService : AccessibilityService(), LifecycleOwner {
@@ -283,7 +285,12 @@ class DictationBubbleService : AccessibilityService(), LifecycleOwner {
             onError = { message -> finishRecording(id, "", message) }
         )
         recording = next
-        next.start(this, lifecycleScope, settings, language)
+        try {
+            next.start(this, lifecycleScope, settings, language)
+        } catch (missing: ModelDoesNotExistException) {
+            cancelRecording()
+            startModelDownloadActivity(missing.models.distinctBy { it.id })
+        }
     }
 
     private fun finishRecording(id: Long, text: String, error: Int?) {

@@ -133,6 +133,17 @@
     <string name="download_required">Download Required</string>
     <string name="download_required_body">To continue, one or more speech recognition model resources need to be downloaded. This may incur data fees if you\'re using mobile data instead of Wi-Fi</string>
     <string name="download_failed">Download of one or more resources has failed. Please make sure you\'re connected to a network, the app has network permission, or try again later.</string>
+    <string name="model_install">Install</string>
+    <string name="model_remove">Remove</string>
+    <string name="model_update_button">Update</string>
+    <string name="model_installed">Installed</string>
+    <string name="model_installed_update">Installed · Update available</string>
+    <string name="model_builtin_size">%1$s · Built-in</string>
+    <string name="model_cancelling">Cancelling…</string>
+    <string name="model_finishing">Installing…</string>
+    <string name="model_not_installed">Not installed</string>
+    <string name="model_removing">Removing…</string>
+    <string name="model_downloading_percent">Downloading · %1$d%%</string>
     <string name="download_in_progress">Downloading model resources…</string>
     <string name="update_available">Update Available</string>
     <string name="update_available_notification">An update is available (<xliff:g name="versionDiff" example="v1 -> v2">%s</xliff:g>). Tap to download</string>

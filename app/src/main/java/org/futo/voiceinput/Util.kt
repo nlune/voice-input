@@ -52,7 +52,6 @@ import org.futo.voiceinput.shared.types.getLanguageFromWhisperString
 import org.futo.voiceinput.shared.types.toWhisperString
 import org.futo.voiceinput.shared.whisper.DecodingConfiguration
 import org.futo.voiceinput.shared.whisper.MultiModelRunConfiguration
-import java.io.File
 
 enum class Status {
     Unknown,
@@ -86,19 +85,12 @@ fun FloatArray.toDoubleArray(): DoubleArray {
     return this.map { it.toDouble() }.toDoubleArray()
 }
 
-fun Context.fileNeedsDownloading(file: String): Boolean {
-    return !File(this.filesDir, file).exists()
-}
-
 fun Context.startModelDownloadActivity(models: List<ModelLoader>, forUpgrade: Boolean = true) {
     val downloadList = models.map { it.getRequiredDownloadList(this, forUpgrade) }.filter { it.isNotEmpty() }
     if(downloadList.isEmpty()) return
 
     val intent = Intent(this, DownloadActivity::class.java)
     intent.putStringArrayListExtra("models", ArrayList(downloadList.flatten()))
-
-    val cleanupList = models.flatMap { it.getCleanupListAfterUpgrade(this) }
-    intent.putStringArrayListExtra("cleanup", ArrayList(cleanupList))
 
     if(this !is Activity) {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

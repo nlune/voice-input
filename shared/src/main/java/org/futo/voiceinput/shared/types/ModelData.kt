@@ -52,6 +52,7 @@ enum class LegacyId(val multilingual: Boolean? = null, val idx: Int? = null) {
 }
 
 interface ModelLoader {
+    val fileSizeBytes: Long
     val id: String
     val legacyId: LegacyId
 
@@ -85,6 +86,7 @@ internal class ModelBuiltInAsset(
     override val id: String,
     override val name: Int,
     val ggmlFile: String,
+    override val fileSizeBytes: Long,
     override val caps: ModelCapabilities,
     override val legacyId: LegacyId = LegacyId.None,
 ) : ModelLoader {
@@ -127,6 +129,7 @@ data class ModelDownloadable(
     override val id: String,
     override val name: Int,
     val ggmlFile: String,
+    override val fileSizeBytes: Long,
     val checksum: String,
     override val caps: ModelCapabilities,
     /// Old model filenames that can still run (deleted after upgrade)

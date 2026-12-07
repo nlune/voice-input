@@ -16,6 +16,7 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inputmethod.EditorInfo
+import org.futo.voiceinput.VoiceInputMethodService
 import androidx.annotation.RequiresApi
 import kotlin.math.roundToInt
 
@@ -91,6 +92,7 @@ internal fun AccessibilityService.keyboardTarget(
     editorResourceName: String?,
     method: InputMethod?
 ): KeyboardTarget? {
+    if (VoiceInputMethodService.windowVisible) return null
     if (info == null || info.packageName.isNullOrEmpty() || method?.currentInputStarted != true ||
         method.currentInputConnection == null || info !== method.currentInputEditorInfo) return null
     if (getSystemService(KeyguardManager::class.java).isKeyguardLocked ||
@@ -125,9 +127,6 @@ internal fun AccessibilityService.keyboardTarget(
     // Android resource names can be compared to EditorInfo's integer field ID.
     if (editorResourceName != null && viewId?.contains(":id/") == true && editorResourceName != viewId) return null
 
-    // Avoid offering a second microphone over FUTO's own voice IME.
-    val keyboardPackage = keyboard.getRoot(0)?.packageName ?: return null
-    if (keyboardPackage.toString() == packageName) return null
     val region = Region().also(keyboard::getRegionInScreen)
     val bounds = region.bounds
     val metrics = getSystemService(WindowManager::class.java).maximumWindowMetrics

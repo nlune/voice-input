@@ -147,6 +147,23 @@ fun RecognizerInputMethodWindow(switchBack: (() -> Unit)? = null, allowClick: Bo
 val punctuationChars = setOf('!', '?', '.', ',')
 class VoiceInputMethodService : InputMethodService(), LifecycleOwner, ViewModelStoreOwner,
     SavedStateRegistryOwner {
+    companion object {
+        // Both services run on the app main thread. The bubble can check our own
+        // window without querying another keyboard's accessibility node tree.
+        internal var windowVisible = false
+            private set
+    }
+
+    override fun onWindowShown() {
+        super.onWindowShown()
+        windowVisible = true
+    }
+
+    override fun onWindowHidden() {
+        windowVisible = false
+        super.onWindowHidden()
+    }
+
     private val mSavedStateRegistryController = SavedStateRegistryController.create(this)
 
     override val savedStateRegistry: SavedStateRegistry
@@ -425,6 +442,7 @@ class VoiceInputMethodService : InputMethodService(), LifecycleOwner, ViewModelS
     override fun onEvaluateFullscreenMode(): Boolean = false
 
     override fun onDestroy() {
+        windowVisible = false
         recognizer?.reset()
         super.onDestroy()
 

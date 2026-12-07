@@ -1,3 +1,7 @@
+# Floating Voice Input 1.1.1
+
+* Fix a floating microphone delay during keyboard transitions. The app now tracks its own voice keyboard visibility directly, avoiding a keyboard query that could block the UI for several seconds.
+
 # Floating Voice Input 1.1.0
 
 * See each speech model’s file size before selecting it. The default English model is marked **Built-in**.

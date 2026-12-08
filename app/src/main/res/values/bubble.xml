@@ -2,6 +2,7 @@
     <bool name="dictation_bubble_supported">false</bool>
     <string name="bubble_service_name">FUTO floating microphone</string>
     <string name="bubble_service_description">Shows a microphone above the keyboard and inserts on-device dictation into the focused text field when you tap it.</string>
+    <string name="bubble_no_editor">Select an editable, non-password field to dictate.</string>
     <string name="bubble_start">Start dictation</string>
     <string name="bubble_starting">Starting microphone</string>
     <string name="bubble_listening">Recording</string>

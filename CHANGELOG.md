@@ -1,3 +1,8 @@
+# Floating Voice Input 1.1.2
+
+* Show the microphone whenever the on-screen keyboard is visible on the unlocked primary display, including during voice input. Check the focused field when dictation starts and before inserting text.
+* Recognize focused text fields inside custom editor containers.
+
 # Floating Voice Input 1.1.1
 
 * Fix a floating microphone delay during keyboard transitions. The app now tracks its own voice keyboard visibility directly, avoiding a keyboard query that could block the UI for several seconds.

@@ -10,7 +10,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
@@ -43,7 +42,7 @@ class BubbleOverlayTest {
                 var cancels = 0
                 val overlay = BubbleOverlay(context, { finishes++ }, { cancels++ }, {}, {})
                 val target = KeyboardTarget(
-                    EditorTarget(1, AccessibilityNodeInfo()), Rect(0, 400, 400, 800), 200, Rect(0, 0, 400, 800)
+                    Rect(0, 400, 400, 800), 200, Rect(0, 0, 400, 800)
                 )
                 overlay.show(target, BubblePhase.STARTING, false, null)
                 val controls = checkNotNull(window).getChildAt(0) as ViewGroup
@@ -125,7 +124,7 @@ class BubbleOverlayTest {
                 }
                 val overlay = BubbleOverlay(context, {}, {}, {}, {})
                 val target = KeyboardTarget(
-                    EditorTarget(1, AccessibilityNodeInfo()), Rect(0, 400, 400, 800), 200, Rect(0, 0, 400, 800)
+                    Rect(0, 400, 400, 800), 200, Rect(0, 0, 400, 800)
                 )
                 try {
                     overlay.show(target, BubblePhase.IDLE, false, null)

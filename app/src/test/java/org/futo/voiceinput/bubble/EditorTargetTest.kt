@@ -13,9 +13,9 @@ class EditorTargetTest {
         assertTrue(allowsDictation(text, InputType.TYPE_NULL, false))
     }
 
-    @Test fun insufficientSpaceInvalidatesTarget() {
-        assertNull(availableBubbleHeight(keyboardTop = 67, topInset = 12, density = 1f))
-        assertEquals(48, availableBubbleHeight(keyboardTop = 68, topInset = 12, density = 1f))
+    @Test fun keyboardWithNoRoomAboveItStillHasSpaceForAnOverlay() {
+        assertEquals(600, availableBubbleHeight(keyboardTop = 12, topInset = 12, usableHeight = 600, density = 1f))
+        assertEquals(48, availableBubbleHeight(keyboardTop = 68, topInset = 12, usableHeight = 600, density = 1f))
     }
 
     @Test fun excludesEveryPasswordVariationFromEitherSource() {

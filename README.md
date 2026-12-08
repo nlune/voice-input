@@ -34,11 +34,11 @@ After a restart, unlock the phone and open a text field. Android reconnects the 
 
 If Android blocks accessibility access for an APK you installed directly from a source you trust, you may need **App info → More → Allow restricted settings** before enabling the service. Menu labels may vary by device. See [Android's restricted settings guide](https://support.google.com/android/answer/12623953).
 
-Open a text field with your keyboard docked, tap the microphone, and start speaking when the checkmark lights up and the center bars respond to your voice. Capture starts silently. Tap ✓ to finish and insert the transcript, or × to discard the recording. Transcription runs on your device. Add a space before dictating after an unfinished word if you want to separate it from the transcript.
+Open a text field with your on-screen keyboard, tap the microphone, and start speaking when the checkmark lights up and the center bars respond to your voice. Capture starts silently. Tap ✓ to finish and insert the transcript, or × to discard the recording. Transcription runs on your device. Add a space before dictating after an unfinished word if you want to separate it from the transcript.
 
 If you denied microphone permission, tap **Grant Microphone** to try again. When Android stops offering the prompt, use **Open app settings** and choose **Permissions → Microphone**. FUTO needs microphone permission for all dictation modes. If you prefer to keep accessibility access off, use FUTO through a compatible keyboard or an app that uses Android's speech intent. On Android 13 and later, **Keyboard integration** in FUTO Voice Input opens the setup for compatible keyboards. Earlier Android versions use the original setup.
 
-The bubble requires a docked on-screen keyboard on the primary display and a text field that Android can identify. It stays hidden in password fields and on the lock screen. When the keyboard opens or an app briefly stops reporting the focused field, the service checks immediately, then rechecks at short intervals for about a second so the microphone can appear as soon as the field is identifiable. Some custom editors may never show the bubble. If you switch fields before dictation finishes, FUTO can offer **Copy transcript** when you return to an eligible field.
+On an unlocked phone, the bubble follows the visible keyboard on the primary display, including a voice keyboard. When you tap the microphone, Android must identify a focused, editable, non-password field before recording can start. If you switch fields before dictation finishes, FUTO can offer **Copy transcript** when you return to an eligible field.
 
 ## API support
 
@@ -141,7 +141,7 @@ Install the resulting APK with `adb install -r -t path/to/preview.apk`. The `-t`
 1. On Android 13 or later with FUTO's voice IME disabled, open FUTO Voice Input. Check that you can open **Languages** and **Model**. Open **Floating microphone**, deny microphone permission, then grant it from app settings. Enable and disable the accessibility service and confirm the setup page updates when you return each time. Once enabled, dictate into **Practice text**. Change the size and transparency, reopen the app, and compare the preview with the microphone above your keyboard.
 2. With the service enabled, try a native editor and a browser text field with two different docked keyboards. Dictate between existing words, replace a selection, and resume typing with each keyboard.
 3. During another recording, switch to a different field in the same app, dismiss the keyboard, or rotate the device. Check that the microphone is released and no transcript lands in either field. Check that **Copy transcript** requires a tap and only appears in an eligible editor.
-4. Focus a password field, lock the device, or disable accessibility access during a recording. Check that the bubble disappears and capture ends. Verify the speech intent and voice IME still work, including on an older Android version if available.
+4. Switch to a password field during recording. Check that capture ends and tapping the visible bubble cannot start a recording there. Lock the device or disable accessibility access and check that the bubble disappears. Verify the speech intent and voice IME still work, including on an older Android version if available.
 
 ## License
 

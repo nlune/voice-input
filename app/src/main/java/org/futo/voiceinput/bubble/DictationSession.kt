@@ -8,6 +8,7 @@ internal class DictationSession<T : Any> {
     private var commit: ((String) -> Unit)? = null
     private var pending: String? = null
 
+    val hasPendingTranscript get() = pending != null
     val canCopy get() = target != null && pending != null
 
     /** Returns true once when a recording loses its original target. */
